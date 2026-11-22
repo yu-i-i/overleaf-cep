@@ -228,6 +228,17 @@ export const UserSchema = new Schema(
       accessToken: { type: String },
       refreshToken: { type: String },
     },
+    gitSync: {
+      type: new Schema(
+        {
+          github: String,
+          gitlab: String,
+          gitea: String,
+        },
+        { _id: false }
+      ),
+      select: false,
+    },
     awareOfV2: { type: Boolean, default: false },
     samlIdentifiers: { type: Array, default: [] },
     thirdPartyIdentifiers: { type: Array, default: [] },

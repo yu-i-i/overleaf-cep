@@ -32,6 +32,15 @@ describe('Adapter', function () {
       )
     })
 
+    it('reads the Git synchronization data migration tags', async function () {
+      assert.deepEqual(
+        await readMigrationTags(
+          '20261110143000_unify_git_sync_collections_and_migrate_tokens'
+        ),
+        ['server-ce']
+      )
+    })
+
     it('reads no tags for a migration that is recorded as executed but no longer on disk', async function () {
       assert.deepEqual(
         await readMigrationTags('20190730093801_script_example'),

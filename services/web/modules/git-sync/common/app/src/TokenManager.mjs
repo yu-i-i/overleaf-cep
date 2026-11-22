@@ -1,22 +1,23 @@
+
 import logger from '@overleaf/logger'
 import OError from '@overleaf/o-error'
-import Mongo from '../../../../../app/src/Features/Helpers/Mongo.mjs'
-import { GitSyncUserCredentials } from '../models/gitSyncUserCredentials.mjs'
+import { User } from '../../../../../app/src/models/User.mjs'
 import LockManager from '../../../../../app/src/infrastructure/LockManager.mjs'
 import createAccessTokenEncryptor from './AccessTokenEncryptorHelper.mjs'
 import { InvalidTokenError } from './GitSyncErrors.mjs'
 
-const { normalizeQuery } = Mongo
 const TokenRefreshLockManager = LockManager.withTimeout(120)
 
 export default function createTokenManager(provider, api) {
   const AccessTokenEncryptor = createAccessTokenEncryptor(provider)
+  const tokenPath = `gitSync.${provider}`
 
   async function getStoredToken(userId) {
-    const credentials = await GitSyncUserCredentials.findOne(normalizeQuery({ userId }))
-    if (!credentials?.[provider]) throw new InvalidTokenError('no user token', { userId, status: 400 })
+    const user = await User.findById(userId).select('+gitSync').lean()
+    const encrypted = user?.gitSync?.[provider]
+    if (!encrypted) throw new InvalidTokenError('no user token', { userId, status: 400 })
     try {
-      return await AccessTokenEncryptor.decryptToJson(credentials[provider])
+      return await AccessTokenEncryptor.decryptToJson(encrypted)
     } catch (err) {
       throw new InvalidTokenError('failed to decrypt token', { userId, status: 401 }, err)
     }
@@ -59,11 +60,13 @@ export default function createTokenManager(provider, api) {
     } catch (err) {
       throw OError.tag(err, 'failed to encrypt token')
     }
-    await GitSyncUserCredentials.findOneAndUpdate(
-      normalizeQuery({ userId }),
-      { $set: { [provider]: encrypted } },
-      { upsert: true }
+    const result = await User.updateOne(
+      { _id: userId },
+      { $set: { [tokenPath]: encrypted } }
     )
+    if (result.matchedCount !== 1) {
+      throw new InvalidTokenError('user not found', { userId, status: 404 })
+    }
     if (previousToken && previousToken !== credentials.token) {
       api.revokeReplacedToken(previousToken).catch(err => {
         logger.warn({ err, userId, provider }, 'failed to revoke replaced user token')
@@ -115,16 +118,10 @@ export default function createTokenManager(provider, api) {
     } catch (err) {
       logger.warn({ err, userId, provider }, 'failed to get user token')
     }
-    await GitSyncUserCredentials.updateOne(
-      normalizeQuery({ userId }),
-      { $unset: { [provider]: '' } }
+    await User.updateOne(
+      { _id: userId },
+      { $unset: { [tokenPath]: '' } }
     )
-    await GitSyncUserCredentials.deleteOne(normalizeQuery({
-      userId,
-      github: { $exists: false },
-      gitlab: { $exists: false },
-      gitea: { $exists: false },
-    }))
     if (token) {
       api.revokeToken(token).catch(err => {
         logger.warn({ err, userId, provider }, 'failed to revoke user token')

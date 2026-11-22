@@ -21,14 +21,6 @@ export default async function createGitSyncModule({ provider, api, ProjectStates
     }
   })
 
-  Modules.hooks.attach('expireDeletedUser', async userId => {
-    try {
-      await TokenManager.removeUserToken(userId)
-    } catch (err) {
-      logger.warn({ userId, provider, err }, 'failed to remove Git sync token')
-    }
-  })
-
   return {
     router: createGitSyncRouter(provider, controller),
   }

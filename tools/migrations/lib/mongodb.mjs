@@ -37,6 +37,7 @@ export const db = {
   githubSyncEntityVersions: internalDb.collection('githubSyncEntityVersions'),
   githubSyncProjectStates: internalDb.collection('githubSyncProjectStates'),
   githubSyncUserCredentials: internalDb.collection('githubSyncUserCredentials'),
+  gitSyncProjectStates: internalDb.collection('gitSyncProjectStates'),
   globalMetrics: internalDb.collection('globalMetrics'),
   grouppolicies: internalDb.collection('grouppolicies'),
   groupAuditLogEntries: internalDb.collection('groupAuditLogEntries'),
