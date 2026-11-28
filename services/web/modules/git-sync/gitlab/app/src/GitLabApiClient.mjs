@@ -68,7 +68,7 @@ function buildHeaders(token) {
   return {
     Accept: 'application/json',
     'Content-Type': 'application/json',
-    'User-Agent': 'Overleaf-CEP-GitLab-Sync',
+    'User-Agent': 'Overleaf CE+ GitLab Sync',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   }
 }

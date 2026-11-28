@@ -37,7 +37,7 @@ function headers(token) {
   return {
     Accept: 'application/json',
     'Content-Type': 'application/json',
-    'User-Agent': 'Overleaf-CEP-Gitea-Sync',
+    'User-Agent': 'Overleaf CE+ Gitea Sync',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   }
 }
