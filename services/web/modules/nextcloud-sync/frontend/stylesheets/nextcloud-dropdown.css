@@ -1,0 +1,52 @@
+.nextcloud-server-dropdown {
+  margin-top: var(--spacing-03);
+  display: block;
+  width: 100%;
+
+}
+
+.nextcloud-server-dropdown .dropdown-toggle.form-control {
+  background-color: var(--bg-primary-themed);
+  border: 1px solid var(--border-divider-themed);
+  border-radius: var(--border-radius-base);
+  color: var(--content-primary-themed);
+  font-weight: normal;
+  gap: var(--spacing-02);
+  white-space: normal;
+  padding: var(--spacing-02) var(--spacing-04);
+  overflow-wrap: anywhere;
+}
+
+.nextcloud-server-dropdown .dropdown-toggle.form-control:focus-visible {
+  outline: 1px solid var(--border-active-themed);
+  outline-offset: 1px;
+}
+
+.nextcloud-server-dropdown .dropdown-toggle.form-control:disabled {
+  background-color: var(--bg-disabled-themed);
+  color: var(--content-disabled-themed);
+  border-color: var(--select-border-disabled);
+}
+
+.nextcloud-server-dropdown .dropdown-menu {
+  background-color: var(--bg-primary-themed);
+  border: 1px solid var(--border-divider-themed);
+  margin-top: var(--spacing-02);
+  max-height: 290px;
+  overflow-y: auto;
+  padding: var(--spacing-02) var(--spacing-04);
+}
+
+.nextcloud-server-dropdown .dropdown-menu .dropdown-item {
+  border-radius: var(--border-radius-base);
+  color: var(--content-secondary-themed);
+  padding: var(--spacing-02) var(--spacing-04);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.nextcloud-server-dropdown .dropdown-menu .dropdown-item.active,
+.nextcloud-server-dropdown .dropdown-menu .dropdown-item:focus,
+.nextcloud-server-dropdown .dropdown-menu .dropdown-item:hover {
+  background-color: var(--bg-secondary-themed);
+}

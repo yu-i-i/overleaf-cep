@@ -1,0 +1,53 @@
+.nextcloud-integration-card {
+  min-width: 0;
+}
+
+.nextcloud-integration-card > * {
+  width: 100%;
+  min-width: 0;
+}
+
+.nextcloud-integration-card :where(div, button, a) {
+  min-width: 0;
+}
+
+.nextcloud-integration-card :is(p, .integration-card-description) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nextcloud-integration-icon {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.nextcloud-integration-badge {
+  position: absolute;
+  top: 100%;
+  left: 100%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.nextcloud-integration-badge-success {
+  background-color: var(--green-50);
+}
+
+.nextcloud-integration-badge-warning {
+  background-color: var(--yellow-20);
+}
+
+.nextcloud-integration-badge-danger {
+  background-color: var(--red-50);
+}
+
+#nextcloud-sync-modal code {
+  color: var(--content-primary-themed);
+  overflow-wrap: anywhere;
+}

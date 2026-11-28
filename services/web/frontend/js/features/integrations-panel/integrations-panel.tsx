@@ -10,6 +10,7 @@ const enabledModules = [
   ...(exposedSettings.githubSyncEnabled ? ['git-sync/github'] : []),
   ...(exposedSettings.gitlabSyncEnabled ? ['git-sync/gitlab'] : []),
   ...(exposedSettings.giteaSyncEnabled ? ['git-sync/gitea'] : []),
+  ...(exposedSettings.nextcloudSyncEnabled ? ['nextcloud'] : []),
   ...(exposedSettings.zoteroEnabled ? ['zotero'] : []),
 ]
 

@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.backend.json",
+  "include": ["app.mjs", "app/**/*.mjs", "config/**/*.cjs", "test/**/*.mjs"]
+}

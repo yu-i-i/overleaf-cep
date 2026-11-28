@@ -239,6 +239,21 @@ export const UserSchema = new Schema(
       ),
       select: false,
     },
+    nextcloud: {
+      type: new Schema(
+        {
+          server: String,
+          uid: String,
+          linkId: String,
+          credentialId: String,
+          projectSettingsVersion: Number,
+          encrypted: String,
+          authError: Boolean,
+        },
+        { _id: false }
+      ),
+      select: false,
+    },
     awareOfV2: { type: Boolean, default: false },
     samlIdentifiers: { type: Array, default: [] },
     thirdPartyIdentifiers: { type: Array, default: [] },

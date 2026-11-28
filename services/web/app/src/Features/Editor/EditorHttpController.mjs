@@ -89,6 +89,7 @@ async function joinProject(req, res, next) {
     isRestrictedUser,
     isTokenMember,
     isInvitedMember,
+    ...(Settings.nextcloudSync && { notifyNextcloudOnJoin: true }),
   })
 }
 

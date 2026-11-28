@@ -4,7 +4,11 @@ import settings from '@overleaf/settings'
 import logger from '@overleaf/logger'
 import Errors from './Errors.js'
 import Path from 'node:path'
-import { fetchJson, RequestFailedError } from '@overleaf/fetch-utils'
+import {
+  fetchJson,
+  fetchNothing,
+  RequestFailedError,
+} from '@overleaf/fetch-utils'
 
 const {
   CodedError,
@@ -54,6 +58,7 @@ async function joinProject(projectId, user) {
     isRestrictedUser: data.isRestrictedUser,
     isTokenMember: data.isTokenMember,
     isInvitedMember: data.isInvitedMember,
+    ...(data.notifyNextcloudOnJoin && { notifyNextcloudOnJoin: true }),
   }
   return {
     project: data.project,
@@ -63,6 +68,19 @@ async function joinProject(projectId, user) {
 }
 
 export default {
+  notifyNextcloud(projectId, event, clientId) {
+    const url = new URL(settings.apis.web.url)
+    url.pathname = Path.posix.join('project', projectId, 'nextcloud', event)
+    return fetchNothing(url, {
+      method: 'POST',
+      ...(clientId && { json: { clientId } }),
+      basicAuth: {
+        user: settings.apis.web.user,
+        password: settings.apis.web.pass,
+      },
+      signal: AbortSignal.timeout(5000),
+    })
+  },
   joinProject: callbackifyMultiResult(joinProject, [
     'project',
     'privilegeLevel',

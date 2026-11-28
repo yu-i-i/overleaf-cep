@@ -56,6 +56,7 @@ export type ExposedSettings = {
   linkedInInsightsPartnerId?: string
   githubSyncEnabled: boolean
   gitlabSyncEnabled: boolean
+  nextcloudSyncEnabled: boolean
   zoteroEnabled: boolean
   enablePandocConversions: boolean
   gitlabUrl: string

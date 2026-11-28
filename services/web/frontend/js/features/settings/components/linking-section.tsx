@@ -21,11 +21,15 @@ const gitBridgeEnabled = getMeta('ol-gitBridgeEnabled')
 const githubSyncEnabled = getMeta('ol-ExposedSettings').githubSyncEnabled
 const gitlabSyncEnabled = getMeta('ol-ExposedSettings').gitlabSyncEnabled
 const giteaSyncEnabled = getMeta('ol-ExposedSettings').giteaSyncEnabled
+const nextcloudSyncEnabled = getMeta('ol-ExposedSettings').nextcloudSyncEnabled
 const zoteroEnabled = getMeta('ol-ExposedSettings').zoteroEnabled
 
 const availableIntegrationLinkingWidgets = allAvailableIntegrationLinkingWidgets.filter(
   ({ path }) =>
-    (githubSyncEnabled || !path.includes('github-sync')) && (gitlabSyncEnabled || !path.includes('gitlab-sync')) && (giteaSyncEnabled || !path.includes('gitea-sync'))
+    (githubSyncEnabled || !path.includes('github-sync')) &&
+    (gitlabSyncEnabled || !path.includes('gitlab-sync')) &&
+    (giteaSyncEnabled || !path.includes('gitea-sync')) &&
+    (nextcloudSyncEnabled || !path.includes('nextcloud-sync'))
 )
 
 function LinkingSection() {
@@ -57,7 +61,7 @@ function LinkingSection() {
   }[]
 
   const renderSyncSection =
-    getMeta('ol-isSaas') || gitBridgeEnabled || githubSyncEnabled || gitlabSyncEnabled || giteaSyncEnabled
+    getMeta('ol-isSaas') || gitBridgeEnabled || githubSyncEnabled || gitlabSyncEnabled || giteaSyncEnabled || nextcloudSyncEnabled
 
   const allIntegrationLinkingWidgets = integrationLinkingWidgets.concat(
     oauth2ServerComponents

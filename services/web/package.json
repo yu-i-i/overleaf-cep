@@ -96,6 +96,7 @@
     "@overleaf/fetch-utils": "workspace:*",
     "@overleaf/logger": "workspace:*",
     "@overleaf/metrics": "workspace:*",
+    "@overleaf/nextcloud-sync": "workspace:*",
     "@overleaf/migrations": "workspace:*",
     "@overleaf/mongo-utils": "workspace:*",
     "@overleaf/o-error": "workspace:*",

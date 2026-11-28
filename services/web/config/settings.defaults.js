@@ -236,6 +236,10 @@ module.exports = {
     realTime: {
       url: `http://${process.env.REALTIME_HOST || '127.0.0.1'}:3026`,
     },
+    nextcloudSync: {
+      url: process.env.NEXTCLOUD_SYNC_SERVICE_URL ||
+        `http://${process.env.NEXTCLOUD_SYNC_HOST || '127.0.0.1'}:${process.env.NEXTCLOUD_SYNC_PORT || 3067}`,
+    },
     linkedUrlProxy: {
       url: `http://${process.env.LINKED_URL_PROXY_HOST || '127.0.0.1'}:3066`,
     },
@@ -1059,6 +1063,10 @@ module.exports = {
     rootContextProviders: [
       Path.resolve(
         __dirname,
+        '../modules/nextcloud-sync/frontend/js/components/nextcloud-project-activity.tsx'
+      ),
+      Path.resolve(
+        __dirname,
         '../modules/bib-editor/frontend/js/context/bib-editor-provider.tsx'
       ),
     ],
@@ -1093,6 +1101,10 @@ module.exports = {
       Path.resolve(
         __dirname,
         '../modules/git-sync/gitea/frontend/js/components/gitea-sync-widget.tsx'
+      ),
+      Path.resolve(
+        __dirname,
+        '../modules/nextcloud-sync/frontend/js/components/nextcloud-sync-widget.tsx'
       ),
     ],
     referenceLinkingWidgets: [
@@ -1135,6 +1147,18 @@ module.exports = {
       Path.resolve(
         __dirname,
         '../modules/git-sync/gitea/frontend/js/components/import-from-gitea-menu.tsx'
+      ),
+    ],
+    importProjectFromNextcloudModalWrapper: [
+      Path.resolve(
+        __dirname,
+        '../modules/nextcloud-sync/frontend/js/components/import-from-nextcloud-modal-wrapper.tsx'
+      ),
+    ],
+    importProjectFromNextcloudMenu: [
+      Path.resolve(
+        __dirname,
+        '../modules/nextcloud-sync/frontend/js/components/import-from-nextcloud-menu.tsx'
       ),
     ],
     editorLeftMenuSync: [],
@@ -1219,6 +1243,10 @@ module.exports = {
       ),
       Path.resolve(
         __dirname,
+        '../modules/nextcloud-sync/frontend/js/components/nextcloud-integration-card.tsx'
+      ),
+      Path.resolve(
+        __dirname,
         '../modules/git-bridge/frontend/js/card/components/git-integration-card.tsx'
       ),
       Path.resolve(
@@ -1268,6 +1296,7 @@ module.exports = {
     'git-sync/github',
     'git-sync/gitlab',
     'git-sync/gitea',
+    'nextcloud-sync',
     'zotero',
     'project-inspection',
     'bib-editor',

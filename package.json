@@ -219,6 +219,7 @@
     "services/idp",
     "services/latexqc",
     "services/linked-url-proxy",
+    "services/nextcloud-sync",
     "services/notifications",
     "services/project-history",
     "services/real-time",

@@ -139,7 +139,7 @@ export default {
         err = new OError('problem marking user as disconnected').withCause(err)
         return callback(err)
       }
-      const [, nConnectedClients] = res
+      const [removed, nConnectedClients] = res
       const status =
         nConnectedClients === 0
           ? 'empty'
@@ -185,7 +185,8 @@ export default {
           }
         })
       }
-      callback(null)
+      // Both results belong to the same Redis transaction across all real-time processes.
+      callback(null, removed === 1 && nConnectedClients === 0)
     })
   },
 

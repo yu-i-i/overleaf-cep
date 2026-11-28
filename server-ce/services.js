@@ -21,6 +21,9 @@ module.exports = [
     name: 'chat',
   },
   {
+    name: 'nextcloud-sync',
+  },
+  {
     name: 'notifications',
   },
   {

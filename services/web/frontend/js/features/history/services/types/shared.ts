@@ -17,6 +17,7 @@ export interface Meta {
     | {
         kind:
           | 'dropbox'
+          | 'nextcloud'
           | 'upload'
           | 'git-bridge'
           | 'github'

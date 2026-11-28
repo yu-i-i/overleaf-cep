@@ -47,6 +47,7 @@ export const db = {
   librarySyncStates: libraryDb.collection('librarySyncStates'),
   messages: internalDb.collection('messages'),
   migrations: internalDb.collection('migrations'),
+  nextcloudProjects: internalDb.collection('nextcloudProjects'),
   notifications: internalDb.collection('notifications'),
   oauthAccessTokens: internalDb.collection('oauthAccessTokens'),
   oauthApplications: internalDb.collection('oauthApplications'),

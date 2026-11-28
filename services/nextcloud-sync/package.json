@@ -1,0 +1,28 @@
+{
+  "name": "@overleaf/nextcloud-sync",
+  "private": true,
+  "version": "0.1.0",
+  "exports": {
+    "./http": "./shared/Http.mjs",
+    "./protocol": "./shared/Protocol.mjs",
+    "./store": "./shared/ProjectStore.mjs"
+  },
+  "scripts": {
+    "start": "node app.mjs",
+    "test:unit": "node --test test/sync.test.mjs test/service.test.mjs test/export-checkpoint.test.mjs test/protocol.test.mjs test/import-auth.test.mjs test/folder-reservations.test.mjs test/worker-credential.test.mjs test/import-deadline.test.mjs",
+    "test:acceptance": "node --test test/project-settings.test.mjs test/relink.test.mjs test/folder-reservations-redis.test.mjs"
+  },
+  "dependencies": {
+    "@overleaf/access-token-encryptor": "workspace:*",
+    "@overleaf/fetch-utils": "workspace:*",
+    "@overleaf/logger": "workspace:*",
+    "@overleaf/metrics": "workspace:*",
+    "@overleaf/o-error": "workspace:*",
+    "@overleaf/redis-wrapper": "workspace:*",
+    "@overleaf/settings": "workspace:*",
+    "@overleaf/stream-utils": "workspace:*",
+    "express": "^4.22.1",
+    "mongodb": "6.12.0",
+    "xml2js": "^0.6.2"
+  }
+}

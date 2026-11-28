@@ -433,6 +433,7 @@ export default async function (webRouter, privateApiRouter, publicApiRouter) {
       giteaUrl: Settings.giteaSync?.url,
       giteaTitle: Settings.giteaSync?.title,
       giteaBrand: Settings.giteaSync?.brand,
+      nextcloudSyncEnabled: Boolean(Settings.nextcloudSync),
       zoteroEnabled: !!Settings.zotero?.clientKey && !!Settings.zotero?.clientSecret,
       enablePandocConversions: Settings.enablePandocConversions,
       enableProjectInspection: !!Settings.projectInspection?.enable,
