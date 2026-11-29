@@ -31,16 +31,20 @@ The present "extended" version of Overleaf CE includes:
 - SAML authentication
 - OpenID Connect authentication
 - Real-time track changes and comments
-- Symbol palette
+- Symbol palette with handwritten symbol recognition
+- Visual BibTeX editor
 - Template gallery
 - Import file from external URL
 - Git integration
-- GitHub synchronization
+- GitHub, GitLab, Zotero/Forgejo synchronization
+- Nextcloud project import and automatic two-way synchronization
 - Zotero integration
 - Reference Search and Pick Tool
+- Project Inspection with static analysis of LaTeX projects
 - Document Import (`.docx`, `.md`) and Export (`.docx`, `.md`, `.html`) 
-- Advanced administrator tools for managing user accounts and projects
+- Advanced administrator tools for managing user accounts and project and monitoring instance statistics
 - Python script runner
+- REST API for project review comments
 - Logo tools
 
 > [!CAUTION]
@@ -81,14 +85,16 @@ folder are added.
 
 ## Authors
 
-[The Overleaf Team](https://www.overleaf.com/about)\
-[yu-i-i](https://github.com/yu-i-i) — CE extensions; references to adapted code are listed in [`CREDITS`](CREDITS.md). See also the authors of individual commits.
+[The Overleaf Team](https://www.overleaf.com/about) — original Overleaf codebase.  
+[yu-i-i](https://github.com/yu-i-i) — main developer and maintainer of the CE extensions.
+
+The CE extensions are primarily developed by @yu-i-i, with contributions from other developers. Individual contributions and sources of adapted code are acknowledged in [`CREDITS`](CREDITS.md). See also the commit history for individual contributions.
 
 ## License
 
-The code in this repository is released under the GNU AFFERO GENERAL PUBLIC LICENSE, version 3. A copy can be found in the [`LICENSE`](LICENSE) file.
+The code in this repository is released under the GNU Affero General Public License, version 3. A copy of the license can be found in the [`LICENSE`](LICENSE) file.
 
-Copyright (c) Overleaf, 2014-2026.\
-Copyright (c) @yu-i-i, @davrot, 2024-2026, for CE extensions.
+Copyright (c) Overleaf, 2014–2026.  
+Copyright (c) yu-i-i, 2024–2026, for his contributions to the CE extensions.
 
-Portions of the code are derived from other open-source projects; see [`CREDITS`](CREDITS.md).
+Portions of the code are contributed by other developers or derived from other open-source projects and remain subject to their respective copyright notices. See [`CREDITS`](CREDITS.md) for attribution details.

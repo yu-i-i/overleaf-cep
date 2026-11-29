@@ -40,10 +40,12 @@ The missing proxy component was implemented in this project.
 The Git integration feature includes parts of the frontend code
 from [here](https://github.com/ayaka-notes/overleaf-pro/tree/feat-git-bridge)
 
-## GitHub synchronization
+## Git synchronization
 
-The GitHub synchronization feature includes parts of the frontend code and the OAuth2 backend implementation
-from [here](https://github.com/ayaka-notes/overleaf-pro/commit/06a30fe9a0ed75e5ab40b50a8a4e94f43161cf71).
+The early version of the GitHub synchronization feature incorporated parts of the frontend code and the OAuth 2.0 backend implementation from
+[this commit](https://github.com/ayaka-notes/overleaf-pro/commit/06a30fe9a0ed75e5ab40b50a8a4e94f43161cf71).
+
+The GitLab synchronization feature is based on work by @fporrmann and incorporates substantial portions of his original code.
 
 ## Sign Up page
 
@@ -53,6 +55,30 @@ The Sign Up page is based on [this code](https://github.com/ayaka-notes/overleaf
 
 The Python script runner feature is the original Overleaf implementation, which
 [was hidden behind a paywall](https://github.com/overleaf/overleaf/commit/b90a8500d5df763d1a9b00352928a79c7e247de7) in later releases.
+
+## Logo tools
+
+The collection of scripts for rebranding Overleaf is the original work of @davrot
+
+## Reference tools
+
+The initial versions of the Zotero integration and the Reference Picker were written by @davrot.
+
+## Visual BibTeX editor
+
+The Visual BibTeX editor is based on a prototype by @davrot and incorporates parts of its original code.
+
+## Overleaf instance statistics 
+
+Overleaf instance statistics feature is the original work of @isaac-aa.
+
+## Project inspection 
+
+Project Inspection with static analysis of LaTeX projects code is the original work of @hnd0hn.
+
+## Review comments API
+
+A small REST API for the review comments is the original work of @saveli.
 
 # Acknowledgments
 
