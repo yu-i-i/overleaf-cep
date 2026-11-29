@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import express from 'express'
 import { importRequest } from './Import.mjs'
 
-export function applyRoutes(app, store, { user, pass }) {
+export function applyRoutes(app, store, { user, pass }, shutdown) {
   if (!user || !pass)
     throw new Error('Configure WEB_API_USER and WEB_API_PASSWORD')
   const expected = Buffer.from(
@@ -57,7 +57,7 @@ export function applyRoutes(app, store, { user, pass }) {
     express.json({ limit: '16kb' }),
     async (req, res, next) => {
       try {
-        await importRequest(store, req.params.operation, req.body, res)
+        await importRequest(store, req.params.operation, req.body, res, shutdown)
       } catch {
         // Do not expose HTTP errors containing Nextcloud credentials.
         next(new Error('Nextcloud import request failed'))

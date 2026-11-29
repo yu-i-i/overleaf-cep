@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node app.mjs",
     "test:unit": "node --test test/sync.test.mjs test/service.test.mjs test/export-checkpoint.test.mjs test/protocol.test.mjs test/import-auth.test.mjs test/folder-reservations.test.mjs test/worker-credential.test.mjs test/import-deadline.test.mjs",
-    "test:acceptance": "node --test test/project-settings.test.mjs test/relink.test.mjs test/folder-reservations-redis.test.mjs"
+    "test:acceptance": "node --test test/project-settings.test.mjs test/relink.test.mjs test/folder-reservations-redis.test.mjs test/worker-concurrency.test.mjs"
   },
   "dependencies": {
     "@overleaf/access-token-encryptor": "workspace:*",

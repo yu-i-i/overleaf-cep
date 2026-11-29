@@ -1,12 +1,14 @@
 import Settings from '@overleaf/settings'
+import { signalWithTimeout } from '@overleaf/nextcloud-sync/http'
 import { readFileVersion } from './History.mjs'
 import { blobHash } from '../BlobHash.mjs'
 import { SyncError } from '@overleaf/nextcloud-sync/protocol'
 
 export class OverleafProject {
-  constructor(job, credentialId) {
+  constructor(job, credentialId, signal) {
     this.job = job
     this.credentialId = credentialId
+    this.signal = signal
     this.policy = new Map()
   }
 
@@ -36,7 +38,7 @@ export class OverleafProject {
       headers,
       body: binary ? upload : JSON.stringify(data ?? {}),
       redirect: 'error',
-      signal: AbortSignal.timeout(binary ? 300_000 : 60_000),
+      signal: signalWithTimeout(this.signal, binary ? 300_000 : 60_000),
     })
     if (res.status === 409) {
       const { code, path } = await res.json()
@@ -96,7 +98,8 @@ export class OverleafProject {
       path,
       version,
       hash,
-      this.maxBytes
+      this.maxBytes,
+      this.signal
     )
   }
 

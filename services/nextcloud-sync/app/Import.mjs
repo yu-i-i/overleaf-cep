@@ -2,13 +2,13 @@ import { NextcloudClient } from './providers/nextcloud/NextcloudClient.mjs'
 import { decryptCredentials } from './providers/nextcloud/Credentials.mjs'
 import { readTree } from './Tree.mjs'
 import { safeSegment, SyncError } from '@overleaf/nextcloud-sync/protocol'
-import { DavError, isImportTimeout, remainingImportTime } from '@overleaf/nextcloud-sync/http'
+import { DavError, isImportTimeout, remainingImportTime, signalWithTimeout } from '@overleaf/nextcloud-sync/http'
 
 const validPath = (path) =>
   typeof path === 'string' && (path === '' || path.split('/').every(safeSegment))
 
 // Read-only access to Nextcloud on behalf of the authenticated Overleaf user.
-export async function importRequest(store, operation, body, res) {
+export async function importRequest(store, operation, body, res, shutdown) {
   const { userId, linkId, credentialId, path, maxBytes, maxEntries, timeout, entry } = body ?? {}
   if (
     !/^[a-f0-9]{24}$/i.test(userId) ||
@@ -21,6 +21,7 @@ export async function importRequest(store, operation, body, res) {
 
   const deadline = Date.now() + timeout
   async function account() {
+    shutdown?.throwIfAborted()
     remainingImportTime(deadline)
     const current = await store.account(userId, true)
     remainingImportTime(deadline)
@@ -37,7 +38,7 @@ export async function importRequest(store, operation, body, res) {
     const credentials = await decryptCredentials(current.encrypted)
     const dav = new NextcloudClient(
       current.server, current.uid, credentials, maxBytes,
-      AbortSignal.timeout(remainingImportTime(deadline))
+      signalWithTimeout(shutdown, remainingImportTime(deadline))
     )
     if (operation === 'stat') {
       const result = await dav.stat(path)
@@ -72,6 +73,7 @@ export async function importRequest(store, operation, body, res) {
     }
     return res.sendStatus(404)
   } catch (err) {
+    if (shutdown?.aborted) return res.set('Connection', 'close').sendStatus(503)
     if (isImportTimeout(err)) return res.status(409).json({ code: 'timeout' })
     if (err instanceof SyncError) return res.status(409).json({ code: err.code })
     if (err instanceof DavError) {

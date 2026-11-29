@@ -8,9 +8,12 @@ The rebuilt CE image runs the service under runit when `NEXTCLOUD_SYNC_ENABLED=t
 
 - set `NEXTCLOUD_SYNC_ENABLED=true`, the comma-separated public HTTPS installation URLs in `NEXTCLOUD_SYNC_SERVERS` (first is the default), and the same `NEXTCLOUD_SYNC_INTERVAL_SECONDS` (default 300).
 - Optionally set `NEXTCLOUD_SYNC_SERVERS` to comma-separated display names in server-list order. Missing or empty names use the server URL. The worker does not need these display names.
+- Set `NEXTCLOUD_SYNC_WORKER_CONCURRENCY` to the number of synchronization jobs that may run in parallel within one service process (default `4`, range `1`–`32`). Different project–user mappings may run together, including multiple projects of the same user. Each mapping retains its own MongoDB lease and folder protections. Raising concurrency increases simultaneous WebDAV requests and memory use.
 - To decrypt existing Nextcloud app passwords, mount web's cipher file read-only at `/var/lib/overleaf/data/.token-cipher.json`, readable by the service user. If web already uses `NEXTCLOUD_TOKEN_CIPHER_PASSWORD` and a cipher label, pass the same values to the service. Set `NEXTCLOUD_TOKEN_CIPHER_FILE` for a different mount path.
 
 ## Requests and persistence
+
+Each active mapping renews its MongoDB lease every 45 seconds. A failed renewal cancels that mapping’s HTTP requests. On shutdown the worker stops claiming jobs, cancels active requests and lets database checkpoints finish. The next pass sends unacknowledged file writes to review. If the project was disabled during such a write, its folder reservation remains until the existing expiry.
 
 Web submits manual requests to the authenticated internal endpoint `POST /project/:projectId/sync`. A `202` response means the job is queued or already running. Editor lifecycle hooks record work directly in MongoDB, including during a service restart. The private web API checks the job lease and the user's access before applying an import. Web and the sync service share the existing `users.nextcloud` and `nextcloudProjects` data. Temporary folder reservations use the Overleaf Redis locker, with a five-minute TTL and ownership-checked renewal and release. The common database operations, HTTP helpers and protocol are exported by the service workspace from `services/nextcloud-sync/shared/`.
 

@@ -1,7 +1,17 @@
-const {
-  allowedServers,
-  syncIntervalMs,
-} = require('@overleaf/nextcloud-sync/protocol')
+const { allowedServers, syncIntervalMs } = require('@overleaf/nextcloud-sync/protocol')
+
+const workerConcurrency = Number(
+  process.env.NEXTCLOUD_SYNC_WORKER_CONCURRENCY ?? 4
+)
+if (
+  !Number.isSafeInteger(workerConcurrency) ||
+  workerConcurrency < 1 ||
+  workerConcurrency > 32
+) {
+  throw new Error(
+    'NEXTCLOUD_SYNC_WORKER_CONCURRENCY must be a whole number between 1 and 32'
+  )
+}
 
 module.exports = {
   nextcloudSync:
@@ -17,6 +27,7 @@ module.exports = {
     nextcloudSync: {
       host: process.env.LISTEN_ADDRESS || '127.0.0.1',
       port: Number(process.env.NEXTCLOUD_SYNC_PORT || 3067),
+      workerConcurrency,
     },
   },
   mongo: {

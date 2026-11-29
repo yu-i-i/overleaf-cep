@@ -131,6 +131,12 @@ test(
         code: 'changed',
       })
       await current.park(false)
+      await store.releaseUnlinked(active, true)
+      await webStore.setEnabled(account, 'paper', false)
+      const interrupted = await webStore.status(account, 'paper')
+      assert.equal(interrupted.pending, 'main.tex')
+      assert.equal(interrupted.folderId, '81')
+      assert.deepEqual(interrupted.unlinkAfter, stopping.unlinkAfter)
       await store.releaseUnlinked(active)
       assert.equal(await webStore.status(account, 'paper'), null)
       await webStore.setEnabled(account, 'paper', true)

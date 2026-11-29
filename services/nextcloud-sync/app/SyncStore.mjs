@@ -223,10 +223,13 @@ export class SyncStore extends ProjectStore {
     return { ...job, ...claim, scheduledAt }
   }
 
-  releaseUnlinked(job) {
+  releaseUnlinked(job, interrupted = false) {
     return this.projects.deleteOne({
       _id: job._id,
       unlinkAfter: { $exists: true },
+      // An aborted HTTP request may still commit on its server. Leave the
+      // existing folder reservation to expire if the outcome is unknown.
+      ...(interrupted && { pending: { $exists: false }, folderOperation: { $exists: false } }),
       $or: [{ lease: job.lease }, { lease: { $exists: false } }],
     })
   }
@@ -240,12 +243,13 @@ export class SyncStore extends ProjectStore {
     const update = async (
       changes,
       requiresEnabled = false,
-      conditions = {}
+      conditions = {},
+      options
     ) => {
       const query = { ...filter(), ...conditions }
       if (requiresEnabled)
         Object.assign(query, { enabled: true, stopRequested: { $ne: true } })
-      const result = await this.projects.updateOne(query, changes)
+      const result = await this.projects.updateOne(query, changes, options)
       if (!result.matchedCount)
         throw new SyncError(requiresEnabled ? 'stopped' : 'lease')
     }
@@ -273,7 +277,10 @@ export class SyncStore extends ProjectStore {
       ],
     })
     return {
-      renew: () => update({ $set: { due: fromNow(LEASE_MS) } }, true),
+      // Detect an unresponsive MongoDB before the next 45-second heartbeat.
+      renew: () => update(
+        { $set: { due: fromNow(LEASE_MS) } }, true, {}, { timeoutMS: 15_000 }
+      ),
       entries: async () => {
         const data = await this.projects.findOne(filter(), {
           projection: { entries: 1 },
@@ -285,7 +292,8 @@ export class SyncStore extends ProjectStore {
         return update([
           {
             $set: {
-              lease: '$$REMOVE',
+              // A forgotten mapping is retired by releaseUnlinked or its TTL.
+              lease: { $cond: [{ $eq: [{ $type: '$unlinkAfter' }, 'date'] }, '$lease', '$$REMOVE'] },
               stopRequested: '$$REMOVE',
               due: nextDue(closed ? '$$REMOVE' : '$$NOW'),
             },

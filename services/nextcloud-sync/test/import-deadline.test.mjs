@@ -1,9 +1,70 @@
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
 import { test } from 'node:test'
+import Settings from '@overleaf/settings'
 import { request, remainingImportTime, rateLimitDelay } from '@overleaf/nextcloud-sync/http'
 import { NextcloudClient } from '../app/providers/nextcloud/NextcloudClient.mjs'
+import { OverleafProject } from '../app/overleaf/OverleafProject.mjs'
+import { countConnectedClients } from '../app/overleaf/Presence.mjs'
 
 const url = new URL('https://cloud.example.org')
+
+test('job cancellation disconnects DAV and Overleaf requests, including response bodies', {
+  timeout: 5000,
+}, async t => {
+  const received = Promise.withResolvers()
+  const disconnected = Promise.withResolvers()
+  const count = 10
+  let open = 0
+  let closed = 0
+  const server = createServer((req, res) => {
+    req.resume()
+    if (req.method === 'PROPFIND' && req.url.endsWith('/source')) {
+      // MOVE checks the source identity before issuing the write.
+      res.writeHead(207)
+      return res.end(`<d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">
+        <d:response><d:href>${req.url}</d:href><d:propstat><d:prop>
+        <d:resourcetype><d:collection/></d:resourcetype><d:getetag>"v"</d:getetag>
+        <oc:fileid>1</oc:fileid></d:prop><d:status>HTTP/1.1 200 OK</d:status>
+        </d:propstat></d:response></d:multistatus>`)
+    }
+    res.once('close', () => { if (++closed === count) disconnected.resolve() })
+    if (['GET', 'POST', 'PROPFIND'].includes(req.method)) {
+      res.writeHead(req.method === 'PROPFIND' ? 207 : 200)
+      res.write(' ')
+    }
+    if (++open === count) received.resolve()
+  })
+  const cancel = new AbortController()
+  const previous = Settings.apis
+  t.after(async () => {
+    cancel.abort()
+    server.closeAllConnections()
+    await new Promise(resolve => server.close(resolve))
+    Settings.apis = previous
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const url = 'http://127.0.0.1:' + server.address().port
+  Settings.apis = {
+    ...previous, web: { url, user: 'w', pass: 'p' }, project_history: { url }, realTime: { url },
+  }
+  const dav = new NextcloudClient(url, 'alice', { loginName: 'alice', appPassword: 'p' }, 1024, cancel.signal)
+  const project = new OverleafProject({ projectId: 'p', linkId: 'link', lease: 'lease' }, 'credential', cancel.signal)
+  const requests = Promise.allSettled([
+    dav.listing('folder', 1), dav.download('file', { size: 1, etag: '"v"' }),
+    dav.mkdir('new'), dav.moveFolder('source', 'dest', { id: '1', etag: '"v"' }),
+    dav.upload('file', '"v"', Buffer.from('x')), dav.remove('file', '"v"'),
+    project.member(), project.read('file', 1, 'hash'),
+    project.apply('file', 'old', Buffer.from('x'), async () => {}, 'id'),
+    countConnectedClients('p', cancel.signal),
+  ])
+  await received.promise
+  cancel.abort()
+  assert.ok((await requests).every(result => result.status === 'rejected'))
+  await disconnected.promise
+})
 
 test('the remaining import budget decreases and cannot be restarted', t => {
   const now = t.mock.method(Date, 'now', () => 1000)

@@ -44,24 +44,22 @@ const jobStates = new Set([
   'worker-error',
 ])
 
-async function processJob(job, signal) {
+async function processJob(job, shutdown) {
   const lease = store.leaseFor(job)
+  const cancel = new AbortController()
+  const signal = AbortSignal.any([shutdown, cancel.signal])
   let credentialId
-  let heartbeatFailed = false
   let parkAfterSync = Boolean(job.finalSync)
-  const heartbeat = setInterval(
-    () =>
-      lease.renew().catch(() => {
-        heartbeatFailed = true
-      }),
-    45_000
-  )
+  // Both the heartbeat and foreground checks stop this job on renewal failure.
+  const renew = () => lease.renew().catch(() => cancel.abort())
+  const heartbeat = setInterval(renew, 45_000)
   heartbeat.unref()
   try {
     async function checkSession() {
-      await lease.renew()
-      if (signal.aborted || heartbeatFailed) throw new SyncError('stopped')
-      const count = await countConnectedClients(job.projectId)
+      signal.throwIfAborted()
+      await renew()
+      signal.throwIfAborted()
+      const count = await countConnectedClients(job.projectId, signal)
       if (!Number.isSafeInteger(count) || count < 0)
         throw new Error('Invalid project presence')
       if (job.finalSync) parkAfterSync = count === 0
@@ -81,28 +79,26 @@ async function processJob(job, signal) {
     credentialId = account.credentialId
     if (job.pending) throw new SyncError('review', job.pending)
     assertWorkerAccount(account, job, credentialId)
-    const project = new OverleafProject(job, credentialId)
+    const project = new OverleafProject(job, credentialId, signal)
     const member = await project.member()
     project.name = member.name
     project.maxBytes = member.maxBytes
     project.maxTextBytes = member.maxTextBytes
-    const checkActive = () => {
-      if (signal.aborted || heartbeatFailed) throw new SyncError('stopped')
-    }
     const guard = createWorkerGuard(async () => {
       const [current] = await Promise.all([project.member(), checkSession()])
       if (current.mode !== member.mode) throw new SyncError('inactive')
       if (current.name !== member.name) throw new SyncError('changed')
       // Check the current credential after the other guard operations have finished.
       assertWorkerAccount(await store.account(job.userId), job, credentialId)
-    }, checkActive)
+    }, () => signal.throwIfAborted())
     const credentials = await decryptCredentials(account.encrypted)
     const result = await synchronize({
       dav: new NextcloudClient(
         account.server,
         account.uid,
         credentials,
-        member.maxBytes
+        member.maxBytes,
+        signal
       ),
       job,
       mode: member.mode,
@@ -115,12 +111,16 @@ async function processJob(job, signal) {
     return result.state
   } catch (err) {
     if (err.code === 'lease') return 'lease-lost'
-    if (err.code === 'closed' || err.code === 'stopped') {
-      // A lost lease is already owned by another worker.
-      await lease.park(err.code === 'closed').catch((error) => {
-        if (error.code !== 'lease') throw error
-      })
-      return err.code
+    if (signal.aborted || err.code === 'closed' || err.code === 'stopped') {
+      const closed = !signal.aborted && err.code === 'closed'
+      // Parking keeps pending transfers and folder operations for the next owner.
+      try {
+        await lease.park(closed)
+      } catch (error) {
+        if (error.code === 'lease') return 'lease-lost'
+        throw error
+      }
+      return closed ? 'closed' : 'stopped'
     }
     const current = await store.projects.findOne(
       { _id: job._id, lease: job.lease },
@@ -168,13 +168,15 @@ async function processJob(job, signal) {
     return state
   } finally {
     clearInterval(heartbeat)
+    const interrupted = signal.aborted
+    cancel.abort()
     // An explicit project unlink may have arrived during the last transfer.
     // Never remove a reservation owned by a different worker.
-    await store.releaseUnlinked(job)
+    await store.releaseUnlinked(job, interrupted)
   }
 }
 
-export async function run(signal) {
+async function runWorker(signal) {
   while (!signal.aborted) {
     let job
     try {
@@ -216,4 +218,14 @@ export async function run(signal) {
       if (!signal.aborted) throw err
     }
   }
+}
+
+// Each loop independently claims a mapping from MongoDB. Leases prevent
+// duplicate processing of the same mapping; jobs for separate projects may
+// run in parallel, including projects belonging to the same user.
+export async function run(signal) {
+  const { workerConcurrency } = Settings.internal.nextcloudSync
+  await Promise.all(
+    Array.from({ length: workerConcurrency }, () => runWorker(signal))
+  )
 }

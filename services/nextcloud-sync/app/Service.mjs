@@ -10,9 +10,14 @@ export async function start(signal) {
   const app = express()
   Metrics.injectMetricsRoute(app)
   app.use(Metrics.http.monitor(logger))
-  applyRoutes(app, store, Settings.apis.web)
+  applyRoutes(app, store, Settings.apis.web, signal)
 
   let server
+  let drained
+  function stopListening() {
+    if (server?.listening)
+      drained = new Promise(resolve => server.close(resolve))
+  }
   try {
     await client.connect()
     await redisClient.connect()
@@ -23,9 +28,12 @@ export async function start(signal) {
       server.once('error', reject)
     })
     logger.info({ host, port }, 'Nextcloud sync service listening')
+    signal.addEventListener('abort', stopListening, { once: true })
     await run(signal)
   } finally {
-    if (server?.listening) await new Promise((resolve) => server.close(resolve))
+    signal.removeEventListener('abort', stopListening)
+    stopListening()
+    await drained
     redisClient.disconnect()
     await client.close()
   }

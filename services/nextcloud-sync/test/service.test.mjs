@@ -1,10 +1,40 @@
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import Settings from '@overleaf/settings'
 import { blobHash } from '../app/BlobHash.mjs'
 import { SyncError } from '@overleaf/nextcloud-sync/protocol'
 import { applyRoutes } from '../app/Router.mjs'
 import { OverleafProject } from '../app/overleaf/OverleafProject.mjs'
+
+const require = createRequire(import.meta.url)
+
+test('worker concurrency is validated when service settings are initialized', () => {
+  const name = 'NEXTCLOUD_SYNC_WORKER_CONCURRENCY'
+  const previous = process.env[name]
+  const configPath = require.resolve('../config/settings.defaults.cjs')
+  const readConcurrency = value => {
+    if (value === undefined) delete process.env[name]
+    else process.env[name] = value
+    delete require.cache[configPath]
+    return require(configPath).internal.nextcloudSync.workerConcurrency
+  }
+  try {
+    assert.equal(readConcurrency(undefined), 4)
+    assert.equal(readConcurrency('1'), 1)
+    assert.equal(readConcurrency('4'), 4)
+    assert.equal(readConcurrency('32'), 32)
+    for (const value of ['', '0', '-1', '1.5', '33', 'abc', 'Infinity']) {
+      assert.throws(() => readConcurrency(value), {
+        message: 'NEXTCLOUD_SYNC_WORKER_CONCURRENCY must be a whole number between 1 and 32',
+      })
+    }
+  } finally {
+    if (previous === undefined) delete process.env[name]
+    else process.env[name] = previous
+    delete require.cache[configPath]
+  }
+})
 
 const projectId = '507f1f77bcf86cd799439011'
 const linkId = '660f24c2-0227-45ec-9587-541e9230ff01'

@@ -163,7 +163,7 @@ export class NextcloudClient {
   async mkdir(path) {
     const res = await request(
       this.url(path),
-      { method: 'MKCOL', headers: this.auth },
+      { method: 'MKCOL', headers: this.auth, signal: this.signal },
       [201, 405]
     )
     await res.body?.cancel()
@@ -185,6 +185,7 @@ export class NextcloudClient {
       this.url(from),
       {
         method: 'MOVE',
+        signal: this.signal,
         headers: {
           ...this.auth,
           Destination: this.url(to).href,
@@ -229,6 +230,7 @@ export class NextcloudClient {
       this.url(path),
       {
         method: 'PUT',
+        signal: this.signal,
         headers: {
           ...this.auth,
           ...condition,
@@ -255,7 +257,7 @@ export class NextcloudClient {
   async remove(path, etag) {
     const res = await request(
       this.url(path),
-      { method: 'DELETE', headers: { ...this.auth, 'If-Match': etag } },
+      { method: 'DELETE', headers: { ...this.auth, 'If-Match': etag }, signal: this.signal },
       [204]
     )
     await res.body?.cancel()

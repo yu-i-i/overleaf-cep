@@ -31,15 +31,17 @@ export function rateLimitDelay(retryAfter, now = Date.now()) {
   return Math.max(1000, delay)
 }
 
+export function signalWithTimeout(signal, milliseconds) {
+  const timeout = AbortSignal.timeout(milliseconds)
+  return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+
 export async function request(url, options, accepted) {
-  const requestTimeout = AbortSignal.timeout(60_000)
   const response = await fetch(url, {
     ...options,
     headers: { 'User-Agent': 'Overleaf CE+ Nextcloud Sync', ...options.headers },
     redirect: 'error',
-    signal: options.signal
-      ? AbortSignal.any([options.signal, requestTimeout])
-      : requestTimeout,
+    signal: signalWithTimeout(options.signal, 60_000),
   })
   if (!accepted.includes(response.status)) {
     await response.body?.cancel()
