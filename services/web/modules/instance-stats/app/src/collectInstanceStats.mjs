@@ -5,6 +5,13 @@ import { InstanceStat } from './models/InstanceStat.mjs'
 import RedisWrapper from '../../../../app/src/infrastructure/RedisWrapper.mjs'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+// Load the instance-stats module entry point for its side effect: index.mjs is
+// the single place that sets `Settings.instanceStats` (when
+// INSTANCE_STATS_ENABLED=true). This cron runs collectInstanceStats.mjs as a
+// standalone Node process that never goes through the web module loader, so
+// without this import `Settings.instanceStats` is undefined here and the guard
+// in main() skips collection. Keep this side-effecting import.
+import '../../index.mjs'
 
 const execFileAsync = promisify(execFile)
 
