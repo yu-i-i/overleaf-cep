@@ -7,12 +7,10 @@ import createEncryptor from '../../../git-sync/common/app/src/AccessTokenEncrypt
 import { WebProjectStore } from './WebProjectStore.mjs'
 import Settings from '@overleaf/settings'
 
-const { servers, interval } = Settings.nextcloudSync
 export const encryptor = createEncryptor('nextcloud')
 export const store = new WebProjectStore(
   db.users,
   await getCollectionInternal('nextcloudProjects'),
-  servers,
-  interval,
+  Settings.nextcloudSync,
   await connectionPromise
 )

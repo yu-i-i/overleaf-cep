@@ -41,7 +41,7 @@ test('import authentication failures invalidate only the rejected credentials', 
     const invalidations = []
     let requests = 0
     const store = {
-      servers: [server],
+      config: { servers: [server], grantedServers: {}, connectionServers: [server] },
       account: async () => current,
       markAuthError: async (...args) => {
         invalidations.push(args)

@@ -12,7 +12,7 @@ const { accountId, encryptJson, decryptToJson, storeLink, revoke, warn } =
   }))
 
 vi.mock('@overleaf/settings', () => ({
-  default: { nextcloudSync: { servers: ['https://cloud.example.org'] } },
+  default: { nextcloudSync: { servers: ['https://cloud.example.org', 'https://gateway2.example.org'], grantedServers: { 'https://cloud.example.org': ['https://child.example.org'], 'https://gateway2.example.org': ['https://other.example.org'] }, connectionServers: ['https://cloud.example.org', 'https://child.example.org', 'https://gateway2.example.org', 'https://other.example.org'] } },
 }))
 vi.mock('@overleaf/logger', () => ({ default: { warn } }))
 vi.mock('../../../app/src/NextcloudAuth.mjs', () => ({ accountId, revoke }))
@@ -41,7 +41,8 @@ it('stores credentials without revoking a successful link', async () => {
     server,
     'alice-id',
     'encrypted',
-    'previous-link'
+    'previous-link',
+    server
   )
   expect(revoke).not.toHaveBeenCalled()
 })
@@ -114,4 +115,29 @@ it('does not fail a successful reconnect if old credentials cannot be decrypted'
   await expect(linkAccount()).resolves.toBeUndefined()
   expect(revoke).not.toHaveBeenCalled()
   expect(warn).toHaveBeenCalledOnce()
+})
+
+it('never contacts an unapproved server, even to revoke credentials', async () => {
+  await expect(link(userId, 'https://unapproved.example.org', credentials))
+    .rejects.toMatchObject({ code: 'server-unavailable' })
+  expect(accountId).not.toHaveBeenCalled()
+  expect(revoke).not.toHaveBeenCalled()
+  expect(storeLink).not.toHaveBeenCalled()
+})
+
+it('identifies and stores a granted account on its actual instance', async () => {
+  const child = 'https://child.example.org'
+  await link(userId, child, credentials, undefined, server)
+  expect(accountId).toHaveBeenCalledExactlyOnceWith(child, credentials)
+  expect(storeLink).toHaveBeenCalledExactlyOnceWith(
+    userId, child, 'alice-id', 'encrypted', undefined, server
+  )
+})
+
+it('does not contact a server allowed only for a different gateway', async () => {
+  await expect(link(userId, 'https://other.example.org', credentials, undefined, server))
+    .rejects.toMatchObject({ code: 'server-unavailable' })
+  expect(accountId).not.toHaveBeenCalled()
+  expect(revoke).not.toHaveBeenCalled()
+  expect(storeLink).not.toHaveBeenCalled()
 })

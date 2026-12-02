@@ -1,4 +1,4 @@
-const { allowedServers, syncIntervalMs } = require('@overleaf/nextcloud-sync/protocol')
+const { serverConfiguration, syncIntervalMs } = require('@overleaf/nextcloud-sync/protocol')
 
 const workerConcurrency = Number(
   process.env.NEXTCLOUD_SYNC_WORKER_CONCURRENCY ?? 4
@@ -17,7 +17,10 @@ module.exports = {
   nextcloudSync:
     process.env.NEXTCLOUD_SYNC_ENABLED?.toLowerCase() === 'true'
       ? {
-          servers: allowedServers(process.env.NEXTCLOUD_SYNC_SERVERS),
+          ...serverConfiguration(
+            process.env.NEXTCLOUD_SYNC_SERVERS,
+            process.env.NEXTCLOUD_SYNC_GRANTED_SERVERS
+          ),
           interval: syncIntervalMs(
             process.env.NEXTCLOUD_SYNC_INTERVAL_SECONDS ?? 300
           ),

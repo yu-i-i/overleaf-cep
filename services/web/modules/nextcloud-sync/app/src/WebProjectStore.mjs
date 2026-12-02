@@ -4,7 +4,7 @@ import {
   ProjectStore,
   previousConflictPaths,
 } from '@overleaf/nextcloud-sync/store'
-import { SyncError } from '@overleaf/nextcloud-sync/protocol'
+import { isAllowedAccount, isAllowedServer, SyncError } from '@overleaf/nextcloud-sync/protocol'
 
 const fromNow = (ms) => new Date(Date.now() + ms)
 const missing = (field) => ({ $eq: [{ $type: field }, 'missing'] })
@@ -18,8 +18,8 @@ function detachedLinkId(userId, server, uid) {
 }
 
 export class WebProjectStore extends ProjectStore {
-  constructor(users, projects, servers, interval, client) {
-    super(users, projects, servers, interval)
+  constructor(users, projects, config, client) {
+    super(users, projects, config)
     this.client = client
   }
 
@@ -29,13 +29,16 @@ export class WebProjectStore extends ProjectStore {
     )
   }
 
-  async link(userId, server, uid, encrypted, previousLinkId) {
-    if (!this.servers.includes(server))
+  async link(
+    userId, server, uid, encrypted, previousLinkId, loginServer = server
+  ) {
+    if (!isAllowedServer(this.config, server, loginServer))
       throw new SyncError('server-unavailable')
     const owner = new ObjectId(userId)
     const filter = { _id: owner, suspended: { $ne: true } }
     const account = {
       server,
+      ...(loginServer !== server && { loginServer }),
       uid,
       encrypted,
       linkId: previousLinkId || randomUUID(),
@@ -215,7 +218,7 @@ export class WebProjectStore extends ProjectStore {
   }
 
   async setEnabled(account, projectId, enabled) {
-    if (enabled && !this.servers.includes(account.server))
+    if (enabled && !isAllowedAccount(this.config, account))
       throw new SyncError('server-unavailable')
     return this.transaction(async (session) => {
       // Serialize even a first-time opt-in (which inserts a new project row)
@@ -285,7 +288,7 @@ export class WebProjectStore extends ProjectStore {
     return this.projects.updateMany(
       {
         projectId,
-        server: { $in: this.servers },
+        server: { $in: this.config.connectionServers },
         enabled: true,
         state: { $nin: ['review', 'folder-rename-conflict'] },
         ...(!joined && { due: { $exists: false } }),
@@ -305,7 +308,7 @@ export class WebProjectStore extends ProjectStore {
     return this.projects.updateMany(
       {
         projectId,
-        server: { $in: this.servers },
+        server: { $in: this.config.connectionServers },
         enabled: true,
         state: { $nin: ['review', 'folder-rename-conflict'] },
         closeEvent: { $ne: clientId },
@@ -326,7 +329,7 @@ export class WebProjectStore extends ProjectStore {
     return this.projects.updateMany(
       {
         projectId,
-        server: { $in: this.servers },
+        server: { $in: this.config.connectionServers },
         enabled: true,
         due: { $exists: true },
         state: { $in: ['ok', 'queued', 'conflict', 'too-large'] },
@@ -337,7 +340,7 @@ export class WebProjectStore extends ProjectStore {
   }
 
   async resolve(account, projectId, choices) {
-    if (!this.servers.includes(account.server))
+    if (!isAllowedAccount(this.config, account))
       throw new SyncError('server-unavailable')
     const ids = choices.map(({ id }) => id)
     if (!ids.length || new Set(ids).size !== ids.length)

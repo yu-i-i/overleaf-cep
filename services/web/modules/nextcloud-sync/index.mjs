@@ -1,6 +1,6 @@
 import Settings from '@overleaf/settings'
 import {
-  allowedServers,
+  serverConfiguration,
   serverNames,
   syncIntervalMs,
 } from '@overleaf/nextcloud-sync/protocol'
@@ -23,10 +23,13 @@ const cleanup = {
 let NextcloudModule = { hooks: { promises: cleanup } }
 
 if (process.env.NEXTCLOUD_SYNC_ENABLED?.toLowerCase() === 'true') {
-  const servers = allowedServers(process.env.NEXTCLOUD_SYNC_SERVERS)
+  const config = serverConfiguration(
+    process.env.NEXTCLOUD_SYNC_SERVERS,
+    process.env.NEXTCLOUD_SYNC_GRANTED_SERVERS
+  )
   Settings.nextcloudSync = {
-    servers,
-    serverNames: serverNames(servers, process.env.NEXTCLOUD_SYNC_SERVER_NAMES),
+    ...config,
+    serverNames: serverNames(config.servers, process.env.NEXTCLOUD_SYNC_SERVER_NAMES),
     interval: syncIntervalMs(
       process.env.NEXTCLOUD_SYNC_INTERVAL_SECONDS ?? 300
     ),

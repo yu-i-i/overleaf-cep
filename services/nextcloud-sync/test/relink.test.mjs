@@ -11,6 +11,7 @@ import { initializeIndexes } from './InitializeIndexes.mjs'
 
 const uri = process.env.NEXTCLOUD_TEST_MONGO_URL
 const server = 'https://cloud.example.org/nextcloud'
+const configFor = servers => ({ servers, grantedServers: {}, connectionServers: servers, interval: 60000 })
 const owner = new ObjectId()
 const colleague = new ObjectId()
 const path = 'thesis/main.tex'
@@ -23,9 +24,9 @@ function databaseTest(name, run) {
     const users = db.collection('users')
     const projects = db.collection('nextcloudProjects')
     const storeFor = (url) =>
-      new WebProjectStore(users, projects, [url], 60000, client)
+      new WebProjectStore(users, projects, configFor([url]), client)
     const webStore = storeFor(server)
-    const store = new SyncStore(users, projects, [server], 60000)
+    const store = new SyncStore(users, projects, configFor([server]))
     try {
       await users.insertMany([{ _id: owner }, { _id: colleague }])
       await initializeIndexes(db)
@@ -498,9 +499,9 @@ databaseTest(
     const other = 'https://other.example.org/nextcloud'
     const servers = [server, other]
     const multiWeb = new WebProjectStore(
-      users, projects, servers, 60000, webStore.client
+      users, projects, configFor(servers), webStore.client
     )
-    const multiWorker = new SyncStore(users, projects, servers, 60000)
+    const multiWorker = new SyncStore(users, projects, configFor(servers))
     await assert.rejects(
       multiWeb.link(owner, 'https://unlisted.example.org', 'alice', 'token'),
       { code: 'server-unavailable' }

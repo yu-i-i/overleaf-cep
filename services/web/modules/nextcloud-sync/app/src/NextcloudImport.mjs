@@ -8,7 +8,7 @@ import SafePath from '../../../../app/src/Features/Project/SafePath.mjs'
 import FileTypeManager from '../../../../app/src/Features/Uploads/FileTypeManager.mjs'
 import LockManager from '../../../../app/src/infrastructure/LockManager.mjs'
 import { NextcloudImportClient } from './NextcloudImportClient.mjs'
-import { SyncError } from '@overleaf/nextcloud-sync/protocol'
+import { isAllowedAccount, SyncError } from '@overleaf/nextcloud-sync/protocol'
 import { remainingImportTime } from '@overleaf/nextcloud-sync/http'
 import { store } from './NextcloudStore.mjs'
 
@@ -19,7 +19,7 @@ export async function importAccount(userId, server, uid, deadline = Date.now() +
   const account = await store.account(userId)
   remainingImportTime(deadline)
   if (!account || account.suspended || account.authError ||
-      !Settings.nextcloudSync.servers.includes(account.server))
+      !isAllowedAccount(Settings.nextcloudSync, account))
     throw new SyncError('auth')
   if (account.server !== server || account.uid !== uid)
     throw new SyncError('changed')

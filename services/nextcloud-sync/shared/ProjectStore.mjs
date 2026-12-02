@@ -6,6 +6,7 @@ const missing = (field) => ({ $eq: [{ $type: field }, 'missing'] })
 const publicAccountFields = {
   suspended: 1,
   'nextcloud.server': 1,
+  'nextcloud.loginServer': 1,
   'nextcloud.uid': 1,
   'nextcloud.linkId': 1,
   'nextcloud.credentialId': 1,
@@ -34,11 +35,11 @@ export const previousConflictPaths = {
 }
 
 export class ProjectStore {
-  constructor(users, projects, servers, interval) {
+  constructor(users, projects, config) {
     this.users = users
     this.projects = projects
-    this.servers = servers
-    this.interval = interval
+    this.config = config
+    this.interval = config.interval
   }
 
   async account(userId, withSecret = false) {

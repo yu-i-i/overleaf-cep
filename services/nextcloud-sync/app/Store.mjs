@@ -16,12 +16,10 @@ export const redisClient = RedisWrapper.createClient({
   commandTimeout: 5000,
 })
 const db = client.db()
-const { servers, interval } = Settings.nextcloudSync
 export const store = new SyncStore(
   db.collection('users'),
   db.collection('nextcloudProjects'),
-  servers,
-  interval,
+  Settings.nextcloudSync,
   db.collection('projects'),
   createFolderLocker(redisClient)
 )

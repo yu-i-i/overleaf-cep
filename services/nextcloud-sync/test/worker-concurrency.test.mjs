@@ -42,7 +42,7 @@ test('worker slots share the queue and cancel HTTP only for jobs that must stop'
   const { mongo, nextcloudSync, internal, apis } = Settings
   t.after(() => Object.assign(Settings, { mongo, nextcloudSync, internal, apis }))
   Settings.mongo = { url: uri, options: { dbName } }
-  Settings.nextcloudSync = { servers: [server], interval: 60_000 }
+  Settings.nextcloudSync = { servers: [server], grantedServers: {}, connectionServers: [server], interval: 60_000 }
   Settings.internal = { ...internal, nextcloudSync: { ...internal.nextcloudSync, workerConcurrency: 2 } }
   Settings.apis = { ...apis, web: { url, user: 'worker-test', pass: 'worker-test' }, realTime: { url } }
   const { client, redisClient, store } = await import('../app/Store.mjs')

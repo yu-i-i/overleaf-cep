@@ -1,7 +1,7 @@
 import { NextcloudClient } from './providers/nextcloud/NextcloudClient.mjs'
 import { decryptCredentials } from './providers/nextcloud/Credentials.mjs'
 import { readTree } from './Tree.mjs'
-import { safeSegment, SyncError } from '@overleaf/nextcloud-sync/protocol'
+import { isAllowedAccount, safeSegment, SyncError } from '@overleaf/nextcloud-sync/protocol'
 import { DavError, isImportTimeout, remainingImportTime, signalWithTimeout } from '@overleaf/nextcloud-sync/http'
 
 const validPath = (path) =>
@@ -26,7 +26,7 @@ export async function importRequest(store, operation, body, res, shutdown) {
     const current = await store.account(userId, true)
     remainingImportTime(deadline)
     if (!current || current.suspended ||
-        !store.servers.includes(current.server) ||
+        !isAllowedAccount(store.config, current) ||
         current.linkId !== linkId || current.credentialId !== credentialId)
       throw new SyncError('changed')
     if (current.authError) throw new SyncError('auth')

@@ -2,18 +2,23 @@ import Settings from '@overleaf/settings'
 import logger from '@overleaf/logger'
 import { encryptor, store } from './NextcloudStore.mjs'
 import { accountId, revoke } from './NextcloudAuth.mjs'
-import { SyncError } from '@overleaf/nextcloud-sync/protocol'
+import { isAllowedAccount, isAllowedServer, SyncError } from '@overleaf/nextcloud-sync/protocol'
 
-const { servers } = Settings.nextcloudSync
-
-export async function link(userId, server, credentials, previousLinkId) {
+export async function link(
+  userId, server, credentials, previousLinkId, loginServer = server
+) {
+  // Check before making any credential-bearing request, including revocation.
+  if (!isAllowedServer(Settings.nextcloudSync, server, loginServer))
+    throw new SyncError('server-unavailable')
   let storing = false
   let previousEncrypted
   try {
     const uid = await accountId(server, credentials)
     const encrypted = await encryptor.encryptJson(credentials)
     storing = true
-    previousEncrypted = await store.link(userId, server, uid, encrypted, previousLinkId)
+    previousEncrypted = await store.link(
+      userId, server, uid, encrypted, previousLinkId, loginServer
+    )
   } catch (err) {
     // Revoke only before storage or after a known transaction rejection.
     // An unexpected database error may mean that the commit succeeded.
@@ -53,7 +58,7 @@ export async function link(userId, server, credentials, previousLinkId) {
 
 export async function unlink(userId, options) {
   const account = await store.unlink(String(userId), options)
-  if (account && servers.includes(account.server)) {
+  if (isAllowedAccount(Settings.nextcloudSync, account)) {
     try {
       await revoke(
         account.server,

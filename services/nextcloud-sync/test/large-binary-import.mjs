@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import Settings from '@overleaf/settings'
+import { isAllowedAccount } from '@overleaf/nextcloud-sync/protocol'
 import { fetchJson } from '@overleaf/fetch-utils'
 import { blobHash } from '../app/BlobHash.mjs'
 import { NextcloudClient } from '../app/providers/nextcloud/NextcloudClient.mjs'
@@ -21,7 +22,7 @@ async function run(userId, projectId) {
     'Keep an editor open during the test'
   )
   const account = await store.account(userId, true)
-  assert.ok(account && Settings.nextcloudSync.servers.includes(account.server))
+  assert.ok(isAllowedAccount(Settings.nextcloudSync, account))
   const mapping = await store.projects.findOne(
     { linkId: account.linkId, projectId },
     { projection: { entries: 0 } }

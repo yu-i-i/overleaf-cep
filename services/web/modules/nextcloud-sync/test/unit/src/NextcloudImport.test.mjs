@@ -13,7 +13,7 @@ const { account, listing, stat, tree, download, createProject, shouldIgnore, set
   createProject: vi.fn(),
   shouldIgnore: vi.fn(),
   settings: {
-    nextcloudSync: { servers: ['https://cloud.example.org'] },
+    nextcloudSync: { servers: ['https://cloud.example.org'], grantedServers: {}, connectionServers: ['https://cloud.example.org'] },
     maxUploadSize: 1024 * 1024,
     maxEntitiesPerProject: 20,
     path: {},

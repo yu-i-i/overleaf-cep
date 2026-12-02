@@ -13,9 +13,10 @@ import { beginLogin, finishLogin } from './NextcloudAuth.mjs'
 import { access } from './ProjectAccess.mjs'
 import { store } from './NextcloudStore.mjs'
 import { link, unlink } from './NextcloudAccount.mjs'
-import { warningStates } from '@overleaf/nextcloud-sync/protocol'
+import { isAllowedAccount, warningStates } from '@overleaf/nextcloud-sync/protocol'
 
 const { servers, serverNames } = Settings.nextcloudSync
+const allowedAccount = account => isAllowedAccount(Settings.nextcloudSync, account)
 const projectParams = z.object({ project_id: zz.objectId() })
 const projectSchema = z.object({ params: projectParams })
 const lastEditorSchema = z.object({
@@ -69,7 +70,7 @@ async function status(req, res) {
     server: account?.server,
     linked: Boolean(account),
     needsAuth: Boolean(account?.authError),
-    serverUnavailable: Boolean(account && !servers.includes(account.server)),
+    serverUnavailable: Boolean(account && !allowedAccount(account)),
     uid: account?.uid,
   })
 }
@@ -77,10 +78,15 @@ async function status(req, res) {
 async function login(req, res) {
   const userId = user(req)
   const account = await store.account(userId)
-  const server = req.body?.server ?? account?.server ?? servers[0]
+  let server = req.body?.server ?? account?.server ?? servers[0]
+  if (account) {
+    // The frontend continues to identify the linked instance by its actual URL.
+    if (!account.authError || account.server !== server)
+      return res.sendStatus(409)
+    if (!allowedAccount(account)) return res.sendStatus(400)
+    server = account.loginServer ?? account.server
+  }
   if (!servers.includes(server)) return res.sendStatus(400)
-  if (account && (!account.authError || account.server !== server))
-    return res.sendStatus(409)
   try {
     const { login, endpoint, token } = await beginLogin(server)
     const id = randomUUID()
@@ -91,6 +97,7 @@ async function login(req, res) {
       server,
       userId,
       previousLinkId: account?.linkId,
+      expectedServer: account?.server,
       expires: Date.now() + 20 * 60_000,
     }
     res.set('Cache-Control', 'no-store').json({ id, url: login })
@@ -114,10 +121,15 @@ async function poll(req, res) {
   }
   const { server } = flow
   try {
-    const credentials = await finishLogin(server, flow)
-    if (!credentials) return res.json({ linked: false })
+    const result = await finishLogin(server, flow, Settings.nextcloudSync)
+    if (!result) return res.json({ linked: false })
     delete req.session.nextcloudFlow
-    await link(userId, server, credentials, flow.previousLinkId)
+    const { server: actualServer, loginName, appPassword } = result
+    if (flow.previousLinkId && actualServer !== (flow.expectedServer ?? server))
+      return res.status(409).json({ reason: 'different-account' })
+    await link(
+      userId, actualServer, { loginName, appPassword }, flow.previousLinkId, server
+    )
   } catch (err) {
     if (err.code === 'already-linked' || err.code === 'different-account') {
       return res.status(409).json({ reason: err.code })
@@ -143,7 +155,7 @@ async function projectContext(userId, projectId) {
   return {
     account,
     mode: member.mode,
-    state: !servers.includes(account.server)
+    state: !allowedAccount(account)
       ? 'server-unavailable'
       : account.authError
         ? 'auth'
@@ -204,7 +216,7 @@ async function projectStatus(req, res) {
         ? job.paths
         : job.conflicts?.map((file) => file.path))
     : undefined
-  const serverAvailable = servers.includes(context.account.server)
+  const serverAvailable = allowedAccount(context.account)
   const folderUrl =
     job?.folderId && serverAvailable
       ? context.account.server + '/index.php/f/' + encodeURIComponent(job.folderId)

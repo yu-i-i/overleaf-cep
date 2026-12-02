@@ -8,6 +8,7 @@ import { initializeIndexes } from './InitializeIndexes.mjs'
 
 const uri = process.env.NEXTCLOUD_TEST_MONGO_URL
 const server = 'https://cloud.example.org'
+const config = { servers: [server], grantedServers: {}, connectionServers: [server], interval: 60000 }
 test(
   'account storage, project opt-in, activity and explicit unlink',
   { skip: !uri },
@@ -22,14 +23,12 @@ test(
       const store = new SyncStore(
         users,
         projects,
-        [server],
-        60000
+        config
       )
       const webStore = new WebProjectStore(
         users,
         projects,
-        [server],
-        60000,
+        config,
         client
       )
       const owner = new ObjectId()
@@ -308,14 +307,12 @@ test(
       const store = new SyncStore(
         db.collection('users'),
         db.collection('nextcloudProjects'),
-        [server],
-        60000
+        config
       )
       const webStore = new WebProjectStore(
         db.collection('users'),
         db.collection('nextcloudProjects'),
-        [server],
-        60000,
+        config,
         client
       )
       const owner = new ObjectId()
@@ -409,14 +406,12 @@ test(
       const store = new SyncStore(
         db.collection('users'),
         projects,
-        [server],
-        60000
+        config
       )
       const webStore = new WebProjectStore(
         db.collection('users'),
         projects,
-        [server],
-        60000,
+        config,
         client
       )
       const owner = new ObjectId()
@@ -585,7 +580,7 @@ test('deleted mappings are released on demand, but live projects are preserved',
     const projects = db.collection('nextcloudProjects')
     const users = db.collection('users')
     const liveProjects = db.collection('projects')
-    const store = new SyncStore(users, projects, [server], 60000, liveProjects)
+    const store = new SyncStore(users, projects, config, liveProjects)
     await initializeIndexes(db)
     const deleted = String(new ObjectId())
     const trashed = new ObjectId()
@@ -641,7 +636,7 @@ test('rate limiting delays claims despite activity or manual queueing', { skip: 
   try {
     const users = db.collection('users')
     const projects = db.collection('nextcloudProjects')
-    const store = new SyncStore(users, projects, [server], 1000)
+    const store = new SyncStore(users, projects, { ...config, interval: 1000 })
     const account = { linkId: 'link' }
     await projects.insertOne({
       linkId: account.linkId, projectId: 'paper', server, enabled: true,
@@ -676,7 +671,7 @@ test('folder operation markers survive a failed pass and clear with the mapping'
   const db = client.db('nextcloud_sync_test_' + randomUUID().replaceAll('-', ''))
   try {
     const projects = db.collection('nextcloudProjects')
-    const store = new SyncStore(db.collection('users'), projects, [server], 1000)
+    const store = new SyncStore(db.collection('users'), projects, { ...config, interval: 1000 })
     await projects.insertOne({
       projectId: 'paper', linkId: 'link', server, enabled: true,
       folder: 'Overleaf/Old', folderId: '123', due: new Date(0),

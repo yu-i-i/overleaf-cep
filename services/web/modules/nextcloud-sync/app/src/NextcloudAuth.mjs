@@ -1,5 +1,10 @@
 import { headersFor, request } from '@overleaf/nextcloud-sync/http'
-import { readBytes, safeSegment, serverUrl } from '@overleaf/nextcloud-sync/protocol'
+import {
+  isAllowedServer,
+  readBytes,
+  safeSegment,
+  serverUrl,
+} from '@overleaf/nextcloud-sync/protocol'
 
 async function json(response) {
   return JSON.parse(
@@ -42,7 +47,7 @@ export async function beginLogin(server) {
   }
 }
 
-export async function finishLogin(server, flow) {
+export async function finishLogin(server, flow, config) {
   const response = await request(
     flowUrl(server, flow.endpoint, 'poll'),
     {
@@ -56,8 +61,11 @@ export async function finishLogin(server, flow) {
     return null
   }
   const { server: grantedServer, loginName, appPassword } = await json(response)
+  if (typeof grantedServer !== 'string')
+    throw new Error('Invalid Nextcloud login response')
+  const actualServer = serverUrl(grantedServer)
   if (
-    serverUrl(grantedServer) !== server ||
+    !isAllowedServer(config, actualServer, server) ||
     typeof loginName !== 'string' ||
     !loginName ||
     loginName.includes(':') ||
@@ -66,7 +74,7 @@ export async function finishLogin(server, flow) {
   ) {
     throw new Error('Invalid Nextcloud login response')
   }
-  return { loginName, appPassword }
+  return { server: actualServer, loginName, appPassword }
 }
 
 export async function accountId(server, credentials) {

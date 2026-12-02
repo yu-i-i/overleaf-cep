@@ -14,8 +14,8 @@ const previousWarning = {
 }
 
 export class SyncStore extends ProjectStore {
-  constructor(users, projects, servers, interval, liveProjects, folderLocker) {
-    super(users, projects, servers, interval)
+  constructor(users, projects, config, liveProjects, folderLocker) {
+    super(users, projects, config)
     this.liveProjects = liveProjects
     this.folderLocker = folderLocker
   }
@@ -58,7 +58,7 @@ export class SyncStore extends ProjectStore {
   async queue(account, projectId, action, folderConflictId) {
     const query = {
       linkId: account.linkId,
-      server: { $in: this.servers },
+      server: { $in: this.config.connectionServers },
       projectId,
       enabled: true,
       unlinkAfter: { $exists: false },
@@ -171,7 +171,7 @@ export class SyncStore extends ProjectStore {
       (await this.projects.findOne(
         {
           linkId: account.linkId,
-          server: { $in: this.servers },
+          server: { $in: this.config.connectionServers },
           projectId,
           enabled: true,
           lease: { $exists: true },
@@ -200,7 +200,7 @@ export class SyncStore extends ProjectStore {
     // Read the original due time atomically for the queue-delay metric.
     const job = await this.projects.findOneAndUpdate(
       {
-        server: { $in: this.servers },
+        server: { $in: this.config.connectionServers },
         enabled: true,
         due: { $lte: new Date() },
         $or: [{ retryAt: { $exists: false } }, { retryAt: { $lte: new Date() } }],

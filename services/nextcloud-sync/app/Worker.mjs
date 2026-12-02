@@ -7,12 +7,12 @@ import { decryptCredentials } from './providers/nextcloud/Credentials.mjs'
 import { store } from './Store.mjs'
 import { synchronize } from './Synchronize.mjs'
 import { createWorkerGuard } from './WorkerGuard.mjs'
-import { assertWorkerAccount, SyncError } from '@overleaf/nextcloud-sync/protocol'
+import { assertWorkerAccount, isAllowedAccount, SyncError } from '@overleaf/nextcloud-sync/protocol'
 import Settings from '@overleaf/settings'
 import logger from '@overleaf/logger'
 import Metrics from '@overleaf/metrics'
 
-const { servers } = Settings.nextcloudSync
+const config = Settings.nextcloudSync
 const latencyBuckets = [
   25, 100, 500, 1000, 5000, 15_000, 60_000, 300_000, 900_000,
 ]
@@ -75,7 +75,7 @@ async function processJob(job, shutdown) {
       await store.projects.deleteOne({ _id: job._id, lease: job.lease })
       return 'stale-account'
     }
-    if (!servers.includes(account.server)) throw new SyncError('stopped')
+    if (!isAllowedAccount(config, account)) throw new SyncError('stopped')
     credentialId = account.credentialId
     if (job.pending) throw new SyncError('review', job.pending)
     assertWorkerAccount(account, job, credentialId)
@@ -89,7 +89,9 @@ async function processJob(job, shutdown) {
       if (current.mode !== member.mode) throw new SyncError('inactive')
       if (current.name !== member.name) throw new SyncError('changed')
       // Check the current credential after the other guard operations have finished.
-      assertWorkerAccount(await store.account(job.userId), job, credentialId)
+      const currentAccount = await store.account(job.userId)
+      assertWorkerAccount(currentAccount, job, credentialId)
+      if (!isAllowedAccount(config, currentAccount)) throw new SyncError('stopped')
     }, () => signal.throwIfAborted())
     const credentials = await decryptCredentials(account.encrypted)
     const result = await synchronize({

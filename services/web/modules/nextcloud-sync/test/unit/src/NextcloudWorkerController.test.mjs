@@ -13,7 +13,7 @@ const { version, withImportLock, findJob, account, apply, beginImport } = vi.hoi
   })),
 }))
 vi.mock('@overleaf/settings', () => ({
-  default: { nextcloudSync: { servers: ['https://cloud.example.org'] }, maxUploadSize: 1024 },
+  default: { nextcloudSync: { servers: ['https://cloud.example.org'], grantedServers: {}, connectionServers: ['https://cloud.example.org'] }, maxUploadSize: 1024 },
 }))
 vi.mock(
   '../../../../../app/src/Features/References/RealTime/RealTimeHandler.mjs',

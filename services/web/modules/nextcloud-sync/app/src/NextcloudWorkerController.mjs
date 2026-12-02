@@ -2,6 +2,7 @@ import Settings from '@overleaf/settings'
 import { expressify } from '@overleaf/promise-utils'
 import {
   assertWorkerAccount,
+  isAllowedAccount,
   safeSegment,
   SyncError,
   uncertainTransferPaths,
@@ -59,7 +60,7 @@ async function getJob(req, projectId) {
       projectId,
       linkId,
       lease,
-      server: { $in: Settings.nextcloudSync.servers },
+      server: { $in: Settings.nextcloudSync.connectionServers },
       enabled: true,
       stopRequested: { $ne: true },
       due: { $gt: new Date() },
@@ -77,6 +78,8 @@ async function authorize(job) {
   ])
   if (!member) throw new SyncError('inactive')
   assertWorkerAccount(account, job, job.credentialId)
+  if (!isAllowedAccount(Settings.nextcloudSync, account))
+    throw new SyncError('stopped')
   return member
 }
 
