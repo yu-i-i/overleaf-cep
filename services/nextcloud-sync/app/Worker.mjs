@@ -7,6 +7,7 @@ import { decryptCredentials } from './providers/nextcloud/Credentials.mjs'
 import { store } from './Store.mjs'
 import { synchronize } from './Synchronize.mjs'
 import { createWorkerGuard } from './WorkerGuard.mjs'
+import { notifyStatusChanged } from './StatusEvents.mjs'
 import { assertWorkerAccount, isAllowedAccount, SyncError } from '@overleaf/nextcloud-sync/protocol'
 import Settings from '@overleaf/settings'
 import logger from '@overleaf/logger'
@@ -49,6 +50,7 @@ async function processJob(job, shutdown) {
   const cancel = new AbortController()
   const signal = AbortSignal.any([shutdown, cancel.signal])
   let credentialId
+  let finished = false
   let parkAfterSync = Boolean(job.finalSync)
   // Both the heartbeat and foreground checks stop this job on renewal failure.
   const renew = () => lease.renew().catch(() => cancel.abort())
@@ -110,6 +112,7 @@ async function processJob(job, shutdown) {
       maxEntries: member.maxEntries,
     })
     await lease.finish(result, parkAfterSync)
+    finished = true
     return result.state
   } catch (err) {
     if (err.code === 'lease') return 'lease-lost'
@@ -167,6 +170,7 @@ async function processJob(job, shutdown) {
       },
       parkAfterSync
     )
+    finished = true
     return state
   } finally {
     clearInterval(heartbeat)
@@ -174,7 +178,11 @@ async function processJob(job, shutdown) {
     cancel.abort()
     // An explicit project unlink may have arrived during the last transfer.
     // Never remove a reservation owned by a different worker.
-    await store.releaseUnlinked(job, interrupted)
+    try {
+      await store.releaseUnlinked(job, interrupted)
+    } finally {
+      if (finished) await notifyStatusChanged(job)
+    }
   }
 }
 

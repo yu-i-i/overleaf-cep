@@ -392,6 +392,7 @@ export class SyncStore extends ProjectStore {
                 ? { $cond: ['$enabled', state, 'disabled'] }
                 : state,
               ...(state === 'folder-exists' && { enabled: false }),
+              lastResultState: { $literal: state },
               warningState:
                 state === 'ok' || state === 'conflict' || state === 'folder-exists'
                   ? '$$REMOVE'

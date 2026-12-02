@@ -88,6 +88,7 @@ test(
         cleanEtag: '"x"',
         cleanMode: 'edit',
       })
+      assert.equal((await webStore.status(account, 'paper')).lastResultState, 'ok')
       // The worker schedules its own next pass independently of browser timers.
       const nextCheck = (await webStore.status(account, 'paper')).due
       assert.ok(nextCheck > new Date())
@@ -100,9 +101,11 @@ test(
       assert.deepEqual(scheduled.scheduledAt, new Date(0))
       const claimed = await projects.findOne({ _id: scheduled._id })
       assert.equal(claimed.lease, scheduled.lease)
+      assert.equal(claimed.lastResultState, 'ok')
       assert.deepEqual(claimed.due, scheduled.due)
       assert.equal(claimed.scheduledAt, undefined)
       await store.leaseFor(scheduled).park(true)
+      assert.equal((await webStore.status(account, 'paper')).lastResultState, 'ok')
       assert.equal((await webStore.status(account, 'paper')).due, undefined)
       await webStore.changed('paper')
       assert.equal(await store.claim(), null)
@@ -648,15 +651,18 @@ test('rate limiting delays claims despite activity or manual queueing', { skip: 
     await store.leaseFor(job).finish({ state: 'rate-limited', retryAt }, true)
     let current = await projects.findOne({ _id: job._id })
     assert.deepEqual(current.due, retryAt)
+    assert.equal(current.lastResultState, 'rate-limited')
     assert.equal(current.finalSync, true)
     assert.deepEqual(current.conflictPaths, ['main.tex'])
     await store.queue(account, 'paper', 'sync')
+    assert.equal((await projects.findOne({ _id: job._id })).lastResultState, 'rate-limited')
     assert.equal(await store.claim(), null)
     await projects.updateOne({ _id: job._id }, { $set: { retryAt: new Date(0) } })
     const retried = await store.claim()
     assert.equal(retried.finalSync, true)
     await store.leaseFor(retried).finish({ state: 'ok' }, true)
     current = await projects.findOne({ _id: job._id })
+    assert.equal(current.lastResultState, 'ok')
     assert.equal(current.retryAt, undefined)
     assert.equal(current.due, undefined)
   } finally {

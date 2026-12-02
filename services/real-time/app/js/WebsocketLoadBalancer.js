@@ -121,7 +121,33 @@ export default WebsocketLoadBalancer = {
         logger.error({ err: error, channel }, 'error parsing JSON')
         return
       }
-      if (message.room_id === 'all') {
+      if (message.message === 'nextcloudSyncStatusChangedForUser') {
+        // Nextcloud state belongs to a user, not to all project collaborators.
+        const userId = Array.isArray(message.payload) && message.payload[0]
+        const roomId = message.room_id
+        if (
+          typeof userId !== 'string' ||
+          !/^[a-f0-9]{24}$/.test(userId) ||
+          typeof roomId !== 'string' ||
+          !/^[a-f0-9]{24}$/.test(roomId)
+        ) {
+          return
+        }
+        const clients = io.sockets.clients(roomId)
+        const seen = new Set()
+        for (const client of clients) {
+          const context = client.ol_context
+          if (
+            context?.project_id &&
+            String(context.user_id) === userId &&
+            String(context.project_id) === roomId &&
+            !seen.has(client.id)
+          ) {
+            seen.add(client.id)
+            client.emit('nextcloudSyncStatusChanged')
+          }
+        }
+      } else if (message.room_id === 'all') {
         io.sockets.emit(message.message, ...message.payload)
       } else if (
         message.message === 'clientTracking.refresh' &&

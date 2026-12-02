@@ -60,22 +60,24 @@ export type Status = {
   lockedPaths?: string[]
   conflicts?: Conflict[]
   lastSynced?: string
+  lastResultState?: string
 }
 
-export function statusColor(status: Status | null, readError: boolean) {
-  if (!status?.enabled && !status?.disconnectedEnabled) return
+const warningResults = new Set([
+  'conflict', 'review', 'inactive', 'folder-missing', 'folder-exists',
+  'folder-rename-conflict', 'folder-name', 'changed', 'too-large',
+  'too-many', 'quota', 'locked', 'rate-limited', 'listing',
+  'listing-too-large', 'folder',
+])
+
+export function statusColor(status: Status | null) {
   if (
-    readError ||
-    status.state === 'account' ||
-    status.state === 'server-unavailable' ||
-    status.state === 'auth' ||
-    status.state === 'error'
-  )
-    return 'danger'
-  if (status.hasConflicts || status.warningState) return 'warning'
-  if (['ok', 'queued', 'running', 'changed'].includes(status.state))
-    return 'success'
-  return 'warning'
+    !status?.lastResultState ||
+    (!status.enabled && status.state !== 'folder-exists')
+  ) return
+  if (status.lastResultState === 'ok') return 'success'
+  if (warningResults.has(status.lastResultState)) return 'warning'
+  return 'danger'
 }
 
 export const actionMessages = {
@@ -107,17 +109,10 @@ export function folderConflictMessage(reason: Status['folderConflictReason']) {
   }
 }
 
-export function statusBadgeMessage(
-  status: Status,
-  color: ReturnType<typeof statusColor>,
-  readError: boolean
-) {
-  if (readError) return 'nextcloud_connection_error'
-  if (color === 'warning' && status.hasConflicts) return 'nextcloud_conflict'
-  if (status.state === 'review' && status.folderReview) {
-    return 'nextcloud_folder_review'
-  }
-  return messages[
-    color === 'warning' && status.warningState ? status.warningState : status.state
-  ]
+export function statusBadgeMessage(status: Status) {
+  const state = status.lastResultState as keyof typeof messages | undefined
+  if (state === 'review' && status.folderReview) return 'nextcloud_folder_review'
+  return state && Object.prototype.hasOwnProperty.call(messages, state)
+    ? messages[state]
+    : messages.error
 }

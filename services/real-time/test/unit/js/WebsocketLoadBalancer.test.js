@@ -284,6 +284,87 @@ describe('WebsocketLoadBalancer', function () {
   })
 
   describe('_processEditorEvent', function () {
+    describe('Nextcloud status invalidation', function () {
+      const userId = '507f1f77bcf86cd799439011'
+      const projectId = '507f1f77bcf86cd799439012'
+      const otherUserId = '507f1f77bcf86cd799439013'
+      const otherProjectId = '507f1f77bcf86cd799439014'
+
+      function client(id, user_id, project_id) {
+        return {
+          id,
+          ol_context: { user_id, project_id },
+          emit: sinon.stub(),
+        }
+      }
+
+      it('notifies only the target user in the project', function (ctx) {
+        const owner = client('1', userId, projectId)
+        const secondTab = client('2', userId, projectId)
+        const collaborator = client('3', otherUserId, projectId)
+        const otherProject = client('4', userId, otherProjectId)
+        const notJoined = client('5', userId, undefined)
+        const pending = { id: '6', emit: sinon.stub() }
+        ctx.io.sockets = {
+          clients: sinon.stub().returns([
+            owner,
+            owner,
+            secondTab,
+            collaborator,
+            otherProject,
+            notJoined,
+            pending,
+          ]),
+          emit: sinon.stub(),
+        }
+        ctx.WebsocketLoadBalancer._processEditorEvent(
+          ctx.io,
+          'editor-events',
+          JSON.stringify({
+            room_id: projectId,
+            message: 'nextcloudSyncStatusChangedForUser',
+            payload: [userId],
+          })
+        )
+        expect(ctx.io.sockets.clients.firstCall.args).to.deep.equal([
+          projectId,
+        ])
+        for (const target of [owner, secondTab]) {
+          expect(
+            target.emit.calledOnceWithExactly('nextcloudSyncStatusChanged')
+          ).to.equal(true)
+        }
+        for (const excluded of [collaborator, notJoined, pending]) {
+          expect(excluded.emit.called).to.equal(false)
+        }
+        expect(otherProject.emit.called).to.equal(false)
+        expect(ctx.io.sockets.emit.called).to.equal(false)
+      })
+
+      it('does not broadcast malformed targeted events', function (ctx) {
+        ctx.io.sockets = { clients: sinon.stub(), emit: sinon.stub() }
+        for (const [room_id, payload] of [
+          [projectId, {}],
+          [projectId, ['anonymous-user']],
+          ['all', [userId]],
+          ['invalid-room', [userId]],
+          [undefined, [userId]],
+        ]) {
+          ctx.WebsocketLoadBalancer._processEditorEvent(
+            ctx.io,
+            'editor-events',
+            JSON.stringify({
+              room_id,
+              message: 'nextcloudSyncStatusChangedForUser',
+              payload,
+            })
+          )
+        }
+        expect(ctx.io.sockets.clients.called).to.equal(false)
+        expect(ctx.io.sockets.emit.called).to.equal(false)
+      })
+    })
+
     describe('with bad JSON', function () {
       beforeEach(function (ctx) {
         ctx.isRestrictedUser = false

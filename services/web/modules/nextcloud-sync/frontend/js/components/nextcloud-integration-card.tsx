@@ -16,13 +16,13 @@ export default function NextcloudIntegrationCard() {
   const [open, setOpen] = useState(false)
   const [selectedServer, setSelectedServer] = useState('')
   const syncStatus = useProjectSyncStatus(url)
-  const { status, readError, refreshStatus } = syncStatus
+  const { status, refreshStatus } = syncStatus
   const server =
     status?.server ||
     (status?.servers?.includes(selectedServer)
       ? selectedServer
       : status?.servers?.[0])
-  const color = statusColor(status, readError)
+  const color = statusColor(status)
   return (
     <>
       <div className="nextcloud-integration-card">
@@ -45,7 +45,7 @@ export default function NextcloudIntegrationCard() {
                     className={`nextcloud-integration-badge nextcloud-integration-badge-${color}`}
                   />
                   <span className="visually-hidden">
-                    {t(statusBadgeMessage(status, color, readError))}
+                    {t(statusBadgeMessage(status))}
                   </span>
                 </>
               )}

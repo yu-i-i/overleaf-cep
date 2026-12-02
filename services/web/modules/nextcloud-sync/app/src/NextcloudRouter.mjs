@@ -94,6 +94,11 @@ export default {
       NextcloudController.disconnect
     )
     privateApiRouter.post(
+      '/project/:project_id/nextcloud/status-changed',
+      AuthenticationController.requirePrivateApiAuth(),
+      NextcloudController.statusChanged
+    )
+    privateApiRouter.post(
       '/project/:project_id/nextcloud/editor-joined',
       AuthenticationController.requirePrivateApiAuth(),
       NextcloudController.editorJoined

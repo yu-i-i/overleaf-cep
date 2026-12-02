@@ -1,8 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import Settings from '@overleaf/settings'
 
-const { account, beginLogin, finishLogin, link } = vi.hoisted(() => ({
+const { account, beginLogin, finishLogin, link, emitToRoom } = vi.hoisted(() => ({
   account: vi.fn(), beginLogin: vi.fn(), finishLogin: vi.fn(), link: vi.fn(),
+  emitToRoom: vi.fn(),
 }))
 vi.mock('@overleaf/settings', () => ({
   default: {
@@ -22,6 +23,9 @@ vi.mock('../../../../../app/src/Features/Authentication/SessionManager.mjs', () 
 }))
 vi.mock('../../../../../app/src/Features/User/UserAuditLogHandler.mjs', () => ({
   default: { addEntryInBackground: vi.fn() },
+}))
+vi.mock('../../../../../app/src/Features/Editor/EditorRealTimeController.mjs', () => ({
+  default: { emitToRoom },
 }))
 vi.mock('../../../app/src/NextcloudAuth.mjs', () => ({ beginLogin, finishLogin }))
 vi.mock('../../../app/src/NextcloudStore.mjs', () => ({ store: { account } }))
@@ -102,4 +106,15 @@ it.each([child, 'https://other.example.org'])('reauthenticates via the original 
     expect(res.status).toHaveBeenCalledWith(409)
     expect(res.json).toHaveBeenCalledWith({ reason: 'different-account' })
   }
+})
+
+it('notifies the user in the affected project', async () => {
+  const projectId = '507f1f77bcf86cd799439012'
+  const res = response()
+  await controller.statusChanged({
+    params: { project_id: projectId },
+    body: { userId },
+  }, res, fail)
+  expect(emitToRoom).toHaveBeenCalledExactlyOnceWith(projectId, 'nextcloudSyncStatusChangedForUser', userId)
+  expect(res.sendStatus).toHaveBeenCalledWith(204)
 })

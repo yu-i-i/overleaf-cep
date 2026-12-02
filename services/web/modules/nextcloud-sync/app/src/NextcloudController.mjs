@@ -13,12 +13,17 @@ import { beginLogin, finishLogin } from './NextcloudAuth.mjs'
 import { access } from './ProjectAccess.mjs'
 import { store } from './NextcloudStore.mjs'
 import { link, unlink } from './NextcloudAccount.mjs'
+import EditorRealTimeController from '../../../../app/src/Features/Editor/EditorRealTimeController.mjs'
 import { isAllowedAccount, warningStates } from '@overleaf/nextcloud-sync/protocol'
 
 const { servers, serverNames } = Settings.nextcloudSync
 const allowedAccount = account => isAllowedAccount(Settings.nextcloudSync, account)
 const projectParams = z.object({ project_id: zz.objectId() })
 const projectSchema = z.object({ params: projectParams })
+const statusChangedSchema = z.object({
+  params: projectParams,
+  body: z.object({ userId: zz.objectId() }),
+})
 const lastEditorSchema = z.object({
   params: projectParams,
   body: z.object({ clientId: z.string().min(1).max(128) }),
@@ -262,6 +267,7 @@ async function projectStatus(req, res) {
             }))
         : undefined,
     lastSynced: job?.lastSynced,
+    lastResultState: job?.lastResultState,
   })
 }
 
@@ -279,6 +285,18 @@ async function setProjectEnabled(req, res) {
     if (err.code === 'changed') return res.sendStatus(409)
     throw err
   }
+  res.sendStatus(204)
+}
+
+// This route is private-API authenticated, not callable by editor clients.
+// A completed job has already released its lease; the event carries no data.
+async function statusChanged(req, res) {
+  const { params, body } = parseReq(req, statusChangedSchema)
+  await EditorRealTimeController.emitToRoom(
+    String(params.project_id),
+    'nextcloudSyncStatusChangedForUser',
+    String(body.userId)
+  )
   res.sendStatus(204)
 }
 
@@ -367,5 +385,6 @@ export default {
   opened: expressify(opened),
   setProjectEnabled: expressify(setProjectEnabled),
   projectStatus: expressify(projectStatus),
+  statusChanged: expressify(statusChanged),
   syncNow: expressify(syncNow),
 }
