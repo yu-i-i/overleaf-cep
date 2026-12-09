@@ -42,7 +42,7 @@ function UpdateUserButton({ user, children }: UpdateUserButtonProps) {
       {children(text, handleOpenModal)}
       {showModal && (
         <UpdateUserModal
-          users={[user]}
+          user={user}
           actionHandler={handleUpdateUser}
           showModal={showModal}
           handleCloseModal={handleCloseModal}

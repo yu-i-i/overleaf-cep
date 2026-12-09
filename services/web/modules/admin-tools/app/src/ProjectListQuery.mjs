@@ -4,8 +4,17 @@ import {
   z,
   zz,
 } from '../../../../app/src/infrastructure/Validation.mjs'
+import {
+  projectFilters,
+  projectSortFields,
+  sortOrders,
+} from '../../types/list-query.mts'
 
-const FILTERS = ['owned', 'trashed', 'deleted', 'inactive']
+export const collaboratorFields = [
+  'collaberator_refs',
+  'reviewer_refs',
+  'readOnly_refs',
+]
 
 const projectListRequestSchema = z.object({
   params: z.object({ userId: zz.coercedObjectId().nullish() }).optional(),
@@ -13,20 +22,17 @@ const projectListRequestSchema = z.object({
     .object({
       filters: z
         .strictObject({
-          owned: z.boolean().optional(),
-          trashed: z.boolean().optional(),
-          deleted: z.boolean().optional(),
-          inactive: z.boolean().optional(),
+          ...Object.fromEntries(projectFilters.map(key => [key, z.boolean().optional()])),
           search: z.string().max(1000).nullish(),
         })
-        .refine(filters => FILTERS.filter(key => filters[key]).length <= 1, {
+        .refine(filters => projectFilters.filter(key => filters[key]).length <= 1, {
           message: 'Choose one project filter',
         })
         .optional(),
       sort: z
         .object({
-          by: z.enum(['lastUpdated', 'title', 'deletedAt', 'owner']).nullish(),
-          order: z.enum(['asc', 'desc']).nullish(),
+          by: z.enum(projectSortFields).nullish(),
+          order: z.enum(sortOrders).nullish(),
         })
         .optional(),
       page: z
@@ -50,7 +56,7 @@ export function parseProjectListRequest(req) {
   const { filters = {}, sort = {}, page = {} } = body ?? {}
   return {
     userId: params?.userId,
-    filter: FILTERS.find(key => filters[key]) ?? 'owned',
+    filter: projectFilters.find(key => filters[key]) ?? 'owned',
     search: filters.search ?? '',
     sort: { by: sort.by ?? 'lastUpdated', order: sort.order ?? 'desc' },
     page: { size: page.size ?? 20, number: page.number ?? 1 },
@@ -96,6 +102,7 @@ export function projectListProjection(deleted) {
     'lastOpened',
     'trashed',
     'owner_ref',
+    ...collaboratorFields,
   ]
   const projection = Object.fromEntries(
     fields.map(key => [`${prefix}${key}`, 1])

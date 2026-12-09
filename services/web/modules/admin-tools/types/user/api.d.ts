@@ -1,26 +1,25 @@
-import { SortingOrder } from '../../../../types/sorting-order'
+import type {
+  sortOrders,
+  userAuthMethods,
+  userFilters,
+  userSortFields,
+} from '../list-query.mts'
 import { MergeAndOverride } from '../../../../types/utils'
 
 export type Page = {
   size: number
-  lastId?: string
+  number: number
 }
+
+export type AuthMethod = (typeof userAuthMethods)[number]
+export type Filter = (typeof userFilters)[number]
 
 export type Sort = {
-  by: 'lastLoggedIn' | 'lastActive' | 'signUpDate' | 'deletedAt' | 'email' | 'name'
-  order: SortingOrder
+  by: (typeof userSortFields)[number]
+  order: (typeof sortOrders)[number]
 }
 
-export type Filters = {
-  all?: boolean
-  admin?: boolean
-  inactive?: boolean
-  suspended?: boolean
-  deleted?: boolean
-  local?: boolean
-  saml?: boolean
-  oidc?: boolean
-  ldap?: boolean
+export type Filters = Partial<Record<Filter, boolean>> & {
   search?: string
 }
 
@@ -61,6 +60,7 @@ export type User = MergeAndOverride<
 >
 
 export type GetUsersResponseBody = {
-  totalSize: number
+  page: Page
+  totalSize?: number
   users: User[]
 }

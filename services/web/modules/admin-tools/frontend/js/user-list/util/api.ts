@@ -1,8 +1,17 @@
-import { GetUsersResponseBody, Sort } from '../../../../types/user/api'
+import { UserRef } from '../../../../types/project/api'
+import { GetUsersRequestBody, GetUsersResponseBody, User } from '../../../../types/user/api'
 import { deleteJSON, getJSON, postJSON } from '@/infrastructure/fetch-json'
 
-export function getUsers(sortBy: Sort): Promise<GetUsersResponseBody> {
-  return postJSON('/admin/users', { body: { sort: sortBy } })
+export function getUsers(body: GetUsersRequestBody): Promise<GetUsersResponseBody> {
+  return postJSON('/admin/users', { body })
+}
+
+export function getUserCount(filters: GetUsersRequestBody['filters']): Promise<{ totalSize: number }> {
+  return postJSON('/admin/users/count', { body: { filters } })
+}
+
+export function searchOwners(search: string, excludeIds: string[]): Promise<{ users: UserRef[] }> {
+  return postJSON('/admin/users/owner-search', { body: { search, excludeIds } })
 }
 
 export function updateUser(userId: string, userData: Partial<User>) {

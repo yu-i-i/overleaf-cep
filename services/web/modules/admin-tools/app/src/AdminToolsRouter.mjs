@@ -33,6 +33,14 @@ export default {
       AuthorizationMiddleware.ensureUserIsSiteAdmin,
       UserListController.getUsersJson
     )
+    webRouter.post('/admin/users/count',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      UserListController.getUserCountJson
+    )
+    webRouter.post('/admin/users/owner-search',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      UserListController.searchOwners
+    )
     webRouter.post('/admin/user/:userId/delete',
       AuthorizationMiddleware.ensureUserIsSiteAdmin,
       UserListController.deleteUser
@@ -56,6 +64,14 @@ export default {
     webRouter.post('/admin/user/:userId/projects',
       AuthorizationMiddleware.ensureUserIsSiteAdmin,
       ProjectListController.getProjectsJson
+    )
+    webRouter.post('/admin/projects/count',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      ProjectListController.getProjectCountJson
+    )
+    webRouter.post('/admin/user/:userId/projects/count',
+      AuthorizationMiddleware.ensureUserIsSiteAdmin,
+      ProjectListController.getProjectCountJson
     )
 
     webRouter.get('/admin/project',

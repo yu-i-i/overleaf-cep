@@ -12,14 +12,17 @@ import ProjectListRoot from './project-list/components/project-list-root'
 function UsersPageSelector() {
   const { page } = useUsersPageContext()
 
-  if (page.type === 'projects') {
-    return (
-      <ProjectListProvider projectsOwnerId={page.userId}>
-        <ProjectListRoot />
-      </ProjectListProvider>
-    )
-  }
-  return <UserListRoot />
+  return (
+    <UserListProvider active={page.type === 'users'}>
+      {page.type === 'projects' ? (
+        <ProjectListProvider key={page.userId} projectsOwnerId={page.userId}>
+          <ProjectListRoot />
+        </ProjectListProvider>
+      ) : (
+        <UserListRoot />
+      )}
+    </UserListProvider>
+  )
 }
 
 function ManageUsersRoot() {
@@ -29,13 +32,11 @@ function ManageUsersRoot() {
 
   return (
     <UsersPageProvider>
-      <UserListProvider>
-        <SplitTestProvider>
-          <UserSettingsProvider>
-            <UsersPageSelector />
-          </UserSettingsProvider>
-        </SplitTestProvider>
-      </UserListProvider>
+      <SplitTestProvider>
+        <UserSettingsProvider>
+          <UsersPageSelector />
+        </UserSettingsProvider>
+      </SplitTestProvider>
     </UsersPageProvider>
   )
 }

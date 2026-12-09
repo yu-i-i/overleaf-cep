@@ -12,7 +12,7 @@ const OPTIONS = [20, 40, 80]
 export default function UserListSummary() {
   const {
     visibleUsers,
-    hiddenUsersCount,
+    totalUsersCount,
     usersPerPage,
     setUsersPerPage,
   } = useUserListContext()
@@ -20,14 +20,14 @@ export default function UserListSummary() {
 
   return (
     <div className="text-center">
-        <span aria-live="polite">
-          {t('showing_x_out_of_n_users', {
-            x: visibleUsers.length,
-            n: visibleUsers.length + hiddenUsersCount,
-          })}
-        </span>
-
-        <span className="mx-2">·</span>
+        {totalUsersCount !== null && (
+          <>
+            <span aria-live="polite">
+              {t('showing_x_out_of_n_users', { x: visibleUsers.length, n: totalUsersCount })}
+            </span>
+            <span className="mx-2">·</span>
+          </>
+        )}
 
         <span className="d-inline-flex gap-1">
           <OLDropdown>

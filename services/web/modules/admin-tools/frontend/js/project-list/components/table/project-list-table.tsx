@@ -2,56 +2,11 @@ import { useCallback, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import ProjectListTableRow from './project-list-table-row'
 import { useProjectListContext } from '../../context/project-list-context'
-import { useUserListContext } from '../../../user-list/context/user-list-context'
 import useSort from '../../hooks/use-sort'
-import withContent, { SortBtnProps } from '../sort/with-content'
+import { SortByButton } from '../../../components/list-sort-button'
 import OLTable from '@/shared/components/ol/ol-table'
 import OLFormCheckbox from '@/shared/components/ol/ol-form-checkbox'
-import MaterialIcon from '@/shared/components/material-icon'
 import OLSpinner from '@/shared/components/ol/ol-spinner'
-
-function SortBtn({
-  onClick,
-  text,
-  iconType,
-  screenReaderText,
-  showSpinner,
-}: SortBtnProps) {
-  return (
-    <button
-      className="table-header-sort-btn d-none d-md-inline-flex align-items-center"
-      style={{ overflow: 'visible', textOverflow: 'clip' }}
-      onClick={onClick}
-      aria-label={screenReaderText}
-    >
-      <span
-        style={{
-          minWidth: 0,
-          overflow: 'hidden',
-          textOverflow: 'clip',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {text}
-      </span>
-      {(showSpinner || iconType) && (
-        <span
-          className="d-inline-flex align-items-center justify-content-center flex-shrink-0"
-          style={{ width: '1.5em', marginLeft: '0.15em' }}
-          aria-hidden="true"
-        >
-          {showSpinner ? (
-            <OLSpinner size="sm" />
-          ) : iconType ? (
-            <MaterialIcon type={iconType} />
-          ) : null}
-        </span>
-      )}
-    </button>
-  )
-}
-
-const SortByButton = withContent(SortBtn)
 
 function ProjectListTable() {
   const { t } = useTranslation()
@@ -67,8 +22,7 @@ function ProjectListTable() {
     selectOrUnselectAllProjects,
     filter,
   } = useProjectListContext()
-  const { isLoading: areUsersLoading } = useUserListContext()
-  const showInitialLoading = !error && (!hasLoaded || areUsersLoading)
+  const showInitialLoading = !error && !hasLoaded
   const { handleSort } = useSort()
   const displayedSort = appliedSort ?? sort
   const checkAllRef = useRef<HTMLInputElement>(null)

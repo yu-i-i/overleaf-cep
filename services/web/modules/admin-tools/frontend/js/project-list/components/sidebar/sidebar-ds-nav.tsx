@@ -13,7 +13,6 @@ import OLTooltip from '@/shared/components/ol/ol-tooltip'
 import { AccountMenuItems } from '@/shared/components/navbar/account-menu-items'
 import SidebarFilters from './sidebar-filters'
 import { getUserName } from '../../util/user'
-import { useUserIdentityContext } from '../../../user-list/context/user-identity-context'
 import { useProjectListContext } from '../../context/project-list-context'
 import { useScrolled } from '@/features/project-list/components/sidebar/use-scroll'
 import { useSendProjectListMB } from '@/features/project-list/components/project-list-events'
@@ -30,10 +29,9 @@ function SidebarDsNav() {
   const { sessionUser } = getMeta('ol-navbar')
   const { containerRef, scrolledUp } = useScrolled()
 
-  const { getUserNameById } = useUserIdentityContext()
-  const { projectsOwnerId } = useProjectListContext() 
+  const { projectsOwnerId, scopedOwner } = useProjectListContext()
 
-  const ownerName = projectsOwnerId ? getUserNameById(projectsOwnerId) : t('all_users')
+  const ownerName = projectsOwnerId ? getUserName(scopedOwner) : t('all_users')
   const handleBack = () => {
     if (history.length > 1) {
       history.back()

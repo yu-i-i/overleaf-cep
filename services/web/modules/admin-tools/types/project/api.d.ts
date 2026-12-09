@@ -1,4 +1,8 @@
-import { SortingOrder } from '../../../../types/sorting-order'
+import type {
+  projectFilters,
+  projectSortFields,
+  sortOrders,
+} from '../list-query.mts'
 import { MergeAndOverride } from '../../../../types/utils'
 import { User } from '../user/api'
 
@@ -7,16 +11,14 @@ export type Page = {
   number: number
 }
 
+export type Filter = (typeof projectFilters)[number]
+
 export type Sort = {
-  by: 'lastUpdated' | 'title' | 'deletedAt' | 'owner'
-  order: SortingOrder
+  by: (typeof projectSortFields)[number]
+  order: (typeof sortOrders)[number]
 }
 
-export type Filters = {
-  inactive?: boolean
-  owned?: boolean
-  trashed?: boolean
-  deleted?: boolean
+export type Filters = Partial<Record<Filter, boolean>> & {
   search?: string
 }
 
@@ -32,6 +34,9 @@ export type ProjectApi = {
   id: string
   name: string
   owner?: string
+  ownerInfo?: UserRef
+  activityUser?: UserRef
+  collaborators: UserRef[]
   lastUpdated: Date
   lastUpdatedBy: string | null
   trashed: boolean
@@ -52,6 +57,7 @@ export type Project = MergeAndOverride<
 
 export type GetProjectsResponseBody = {
   page: Page
-  totalSize: number
+  totalSize?: number
   projects: Project[]
+  scopedOwner?: UserRef
 }

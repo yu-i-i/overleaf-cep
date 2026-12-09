@@ -10,18 +10,21 @@ import {
 } from 'react'
 import usePersistedState from '@/shared/hooks/use-persisted-state'
 import {
+  Filter,
   GetProjectsResponseBody,
+  UserRef,
   Project,
   Sort,
 } from '../../../../types/project/api'
-import { getProjects } from '../util/api'
+import { getProjectCount, getProjects } from '../util/api'
 
-export type Filter = 'owned' | 'trashed' | 'deleted' | 'inactive'
+export type { Filter } from '../../../../types/project/api'
 
 export type ProjectListContextValue = {
   error: Error | null
   filter: Filter
-  hiddenProjectsCount: number
+  countFailed: boolean
+  retryCount: () => void
   isLoading: boolean
   hasLoaded: boolean
   appliedSort: Sort | null
@@ -37,13 +40,14 @@ export type ProjectListContextValue = {
   setSort: React.Dispatch<React.SetStateAction<Sort>>
   sort: Sort
   toggleSelectedProject: (projectId: string, selected?: boolean) => void
-  totalProjectsCount: number
+  totalProjectsCount: number | null
   projectsOwnerId: string | null
+  scopedOwner?: UserRef
   updateProjectViewData: (newProjectData: Project) => void
   visibleProjects: Project[]
   currentPage: number
   setCurrentPage: React.Dispatch<React.SetStateAction<number>>
-  totalPages: number
+  totalPages: number | null
   projectsPerPage: number
   setProjectsPerPage: React.Dispatch<React.SetStateAction<number>>
 }
@@ -78,11 +82,28 @@ export function ProjectListProvider({
   )
   const [response, setResponse] = useState<{
     key: string
+    revision: number
+    scope: string
     sort: Sort
+    countKey: string
     data: GetProjectsResponseBody
   } | null>(null)
-  const [error, setError] = useState<Error | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [count, setCount] = useState<{
+    key: string
+    totalSize: number
+    recoveryPage: number | null
+  } | null>(null)
+  const [failedCountKey, setFailedCountKey] = useState<string | null>(null)
+  const [countAttempt, setCountAttempt] = useState(0)
+  const retryCount = useCallback(() => {
+    setFailedCountKey(null)
+    setCountAttempt(attempt => attempt + 1)
+  }, [])
+  const [failure, setFailure] = useState<{
+    key: string
+    revision: number
+    error: Error
+  } | null>(null)
   const lastNonSearchPageRef = useRef(1)
 
   const setSearchText = useCallback<
@@ -120,14 +141,22 @@ export function ProjectListProvider({
     lastNonSearchPageRef.current = 1
   }, [projectsOwnerId])
 
-  const request = useMemo(
+  const countRequest = useMemo(
     () => ({
       userId: projectsOwnerId,
       filters: { [filter]: true, search: searchText },
+    }),
+    [projectsOwnerId, filter, searchText]
+  )
+  const countKey = JSON.stringify([countRequest, revision])
+  const scope = JSON.stringify(countRequest)
+  const request = useMemo(
+    () => ({
+      ...countRequest,
       sort,
       page: { number: currentPage, size: projectsPerPage },
     }),
-    [projectsOwnerId, filter, searchText, sort, currentPage, projectsPerPage]
+    [countRequest, sort, currentPage, projectsPerPage]
   )
   const requestKey = JSON.stringify(request)
 
@@ -136,36 +165,43 @@ export function ProjectListProvider({
   }, [requestKey])
 
   useEffect(() => {
+    if (response?.key === requestKey && response.revision === revision) return
+
     let cancelled = false
-    setIsLoading(true)
-    setError(null)
+    setFailure(null)
     getProjects(request)
       .then((data) => {
         if (cancelled) return
-        // The last page can disappear after an action or a concurrent deletion.
         const key = JSON.stringify({ ...request, page: data.page })
-        setResponse({ key, sort: request.sort, data })
+        setResponse({ key, revision, scope, sort: request.sort, data, countKey })
+        if (data.totalSize !== undefined) {
+          setCount({ key: countKey, totalSize: data.totalSize, recoveryPage: null })
+        }
         setCurrentPage(data.page.number)
       })
       .catch((error) => {
         if (cancelled) return
-        setError(error)
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false)
+        setFailure({ key: requestKey, revision, error })
       })
     return () => {
       cancelled = true
     }
-  }, [request, requestKey, revision])
+  }, [request, requestKey, revision, countKey, scope, response])
 
-  // Keep the last successful page visible until its replacement is ready.
+  const error = failure?.key === requestKey && failure.revision === revision
+    ? failure.error
+    : null
+  const isLoading = !error && (response?.key !== requestKey || response.revision !== revision)
+  // Keep rows during sorting, but never show another owner or filter's rows.
+  const displayed = response?.scope === scope ? response : null
   const visibleProjects = useMemo(
-    () => response?.data.projects ?? [],
-    [response]
+    () => displayed?.data.projects ?? [],
+    [displayed]
   )
-  const hasLoaded = response !== null
-  const appliedSort = response?.sort ?? null
+  const ownerInfo = response?.data.scopedOwner
+  const scopedOwner = ownerInfo?.id === projectsOwnerId ? ownerInfo : undefined
+  const hasLoaded = displayed !== null
+  const appliedSort = displayed?.sort ?? null
   const sortPending =
     !!appliedSort &&
     !error &&
@@ -182,12 +218,48 @@ export function ProjectListProvider({
     const timeout = window.setTimeout(() => setSortProgressDelayElapsed(true), 180)
     return () => window.clearTimeout(timeout)
   }, [sortPending, sort.by, sort.order])
-  const totalProjectsCount = response?.data.totalSize ?? 0
-  const totalPages = Math.ceil(totalProjectsCount / projectsPerPage)
-  const hiddenProjectsCount = Math.max(
-    totalProjectsCount - visibleProjects.length,
-    0
-  )
+  const hasRowsResponse = response?.countKey === countKey
+  // A concurrent deletion can invalidate the last page and its cached count.
+  const recoveryPage =
+    response?.key === requestKey &&
+    hasRowsResponse &&
+    currentPage > 1 &&
+    response.data.projects.length === 0
+      ? currentPage
+      : null
+  const matchingCount = count?.key === countKey ? count : null
+  const needsCount = hasRowsResponse &&
+    (!matchingCount || (recoveryPage !== null && matchingCount.recoveryPage !== recoveryPage))
+
+  useEffect(() => {
+    if (!needsCount) return
+
+    let cancelled = false
+    setFailedCountKey(null)
+    getProjectCount(countRequest)
+      .then(({ totalSize }) => {
+        if (cancelled) return
+        setCount(current => current === count ? { key: countKey, totalSize, recoveryPage } : current)
+      })
+      .catch(() => {
+        if (!cancelled) setFailedCountKey(countKey)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [needsCount, countRequest, countKey, countAttempt, recoveryPage, count])
+
+  const countFailed = needsCount && failedCountKey === countKey
+  const totalProjectsCount = needsCount ? null : matchingCount?.totalSize ?? null
+  const totalPages = totalProjectsCount === null
+    ? null
+    : Math.ceil(totalProjectsCount / projectsPerPage)
+
+  useEffect(() => {
+    if (totalPages !== null) {
+      setCurrentPage(page => Math.min(page, Math.max(1, totalPages)))
+    }
+  }, [totalPages])
 
   const toggleSelectedProject = useCallback(
     (projectId: string, selected?: boolean) => {
@@ -262,7 +334,9 @@ export function ProjectListProvider({
     () => ({
       error,
       filter,
-      hiddenProjectsCount,
+      scopedOwner,
+      countFailed,
+      retryCount,
       isLoading,
       hasLoaded,
       appliedSort,
@@ -291,7 +365,9 @@ export function ProjectListProvider({
     [
       error,
       filter,
-      hiddenProjectsCount,
+      scopedOwner,
+      countFailed,
+      retryCount,
       isLoading,
       hasLoaded,
       appliedSort,

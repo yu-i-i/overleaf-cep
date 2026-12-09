@@ -5,6 +5,7 @@ import ProjectsDropdown from './dropdown/projects-dropdown'
 import SortByDropdown from './dropdown/sort-by-dropdown'
 import ProjectTools from './table/project-tools/project-tools'
 import ProjectListTitle from './title/project-list-title'
+import OLButton from '@/shared/components/ol/ol-button'
 import OLCol from '@/shared/components/ol/ol-col'
 import OLRow from '@/shared/components/ol/ol-row'
 import { TableContainer } from '@/shared/components/ol/ol-table'
@@ -17,8 +18,6 @@ import overleafLogo from '@/shared/svgs/overleaf-a-ds-solution-mallard.svg'
 import overleafLogoDark from '@/shared/svgs/overleaf-a-ds-solution-mallard-dark.svg'
 import { getUserName } from '../util/user'
 import { useProjectListContext } from '../context/project-list-context'
-import { useUserIdentityContext } from '../../user-list/context/user-identity-context'
-import { useUserListContext } from '../../user-list/context/user-list-context'
 import Pagination from '@/shared/components/pagination-cep'
 import ProjectListSummary from './project-list-summary'
 import { useActiveOverallTheme } from '@/shared/hooks/use-active-overall-theme'
@@ -38,15 +37,16 @@ export function ProjectListDsNav() {
     selectedProjects,
     filter,
     projectsOwnerId,
+    scopedOwner,
     currentPage,
     setCurrentPage,
     totalPages,
+    countFailed,
+    retryCount,
   } = useProjectListContext()
-  const { getUserNameById } = useUserIdentityContext()
-  const { isLoading: areUsersLoading } = useUserListContext()
   const activeOverallTheme = useActiveOverallTheme()
 
-  const userName = projectsOwnerId ? getUserNameById(projectsOwnerId) : t('all_users')
+  const userName = projectsOwnerId ? getUserName(scopedOwner) : t('all_users')
   const tableTopArea = (
     <div className="pt-2 pb-3 d-md-none d-flex gap-3">
       <div className="pt-1 fs-5 fw-bold" translate="no">
@@ -77,7 +77,7 @@ export function ProjectListDsNav() {
           <div className="project-ds-nav-content">
             <div className="project-ds-nav-main">
               {error ? <DashApiError /> : ''}
-              <main aria-labelledby="main-content" aria-busy={isLoading || areUsersLoading}>
+              <main aria-labelledby="main-content" aria-busy={isLoading}>
                 <div className="project-list-header-row position-relative">
                   <ProjectListTitle
                     filter={filter}
@@ -115,10 +115,23 @@ export function ProjectListDsNav() {
                     </TableContainer>
                   </div>
                   <div className="mt-3">
-                    {hasLoaded && !areUsersLoading && <ProjectListSummary />}
+                    {hasLoaded && <ProjectListSummary />}
                   </div>
                   <div className="mt-3">
-                    {hasLoaded && !areUsersLoading && <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />}
+                    {hasLoaded && totalPages !== null && (
+                      <Pagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        onPageChange={setCurrentPage}
+                      />
+                    )}
+                    {countFailed && (
+                      <div className="text-center">
+                        <OLButton variant="secondary" size="sm" onClick={retryCount}>
+                          {t('try_again')}
+                        </OLButton>
+                      </div>
+                    )}
                   </div>
                 </div>
               </main>

@@ -7,7 +7,7 @@ import UsersDropdown from './dropdown/users-dropdown'
 import SortByDropdown from './dropdown/sort-by-dropdown'
 import UserTools from './table/user-tools/user-tools'
 import UserListTitle from './title/user-list-title'
-import CountUsers from './count-users'
+import OLButton from '@/shared/components/ol/ol-button'
 import OLCol from '@/shared/components/ol/ol-col'
 import OLRow from '@/shared/components/ol/ol-row'
 import { TableContainer } from '@/shared/components/ol/ol-table'
@@ -38,6 +38,8 @@ export function UserListDsNav() {
     currentPage,
     setCurrentPage,
     totalPages,
+    countFailed,
+    retryCount,
   } = useUserListContext()
   const activeOverallTheme = useActiveOverallTheme()
   const hasLoaded = !isLoading && !error
@@ -111,7 +113,12 @@ export function UserListDsNav() {
                     {hasLoaded && <UserListSummary />}
                   </div>
                   <div className="mt-3">
-                    {hasLoaded && <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />}
+                    {hasLoaded && totalPages !== null && <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />}
+                    {countFailed && (
+                      <OLButton variant="secondary" size="sm" onClick={retryCount}>
+                        {t('try_again')}
+                      </OLButton>
+                    )}
                   </div>
                 </div>
               </main>

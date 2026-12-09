@@ -48,7 +48,7 @@ function ModalContentNewUserForm({ handleCloseModal }: Props) {
     isExternal: false,
   })
 
-  const { refreshUsers, addUserToView } = useUserListContext()
+  const { refreshUsers } = useUserListContext()
   const [redirecting, setRedirecting] = useState(false)
   const { data, isLoading, error, runAsync } = useAsync<CreateUserResult>()
 
@@ -65,7 +65,7 @@ function ModalContentNewUserForm({ handleCloseModal }: Props) {
       })
     )
       .then(data => {
-        addUserToView(data.user)
+        refreshUsers()
         if (!data.emailIsNotSent) {
           handleCloseModal()
         }

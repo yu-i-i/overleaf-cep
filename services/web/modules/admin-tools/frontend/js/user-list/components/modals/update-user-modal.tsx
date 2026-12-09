@@ -1,26 +1,24 @@
-import React, { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import getMeta from '@/utils/meta'
 import UsersActionModal from './users-action-modal'
-import UsersList from './users-list'
-import Notification from '@/shared/components/notification'
+import type { User } from '../../../../../types/user/api'
 import OLFormLabel from '@/shared/components/ol/ol-form-label'
 import OLFormControl from '@/shared/components/ol/ol-form-control'
 import OLFormGroup from '@/shared/components/ol/ol-form-group'
 import OLFormCheckbox from '@/shared/components/ol/ol-form-checkbox'
-import OLButton from '@/shared/components/ol/ol-button'
 import OLRow from '@/shared/components/ol/ol-row'
 import OLCol from '@/shared/components/ol/ol-col'
 import { useRefWithAutoFocus } from '@/shared/hooks/use-ref-with-auto-focus'
 
 type UpdateUserModalProps = Pick<
   React.ComponentProps<typeof UsersActionModal>,
-  'users' | 'actionHandler' | 'showModal' | 'handleCloseModal'
->
-const pickUserFields = ({ firstName, lastName, email, isAdmin }) => ({ firstName, lastName, email, isAdmin })
+  'actionHandler' | 'showModal' | 'handleCloseModal'
+> & { user: User }
+type EditableFields = Pick<User, 'firstName' | 'lastName' | 'email' | 'isAdmin'>
 
 function UpdateUserModal({
-  users,
+  user,
   actionHandler,
   showModal,
   handleCloseModal,
@@ -29,26 +27,18 @@ function UpdateUserModal({
 
   const { autoFocusedRef } = useRefWithAutoFocus<HTMLInputElement>()
 
-  if (users.length !== 1) return null
-  const [userData, setUserData] = useState(pickUserFields(users[0]))
-  const isSelf = getMeta('ol-user_id') === users[0].id
-  const allowUpdateDetails = users[0].allowUpdateDetails
-  const allowUpdateIsAdmin = users[0].allowUpdateIsAdmin
-
-  useEffect(() => {
-    if (showModal) {
-      setUserData(pickUserFields(users[0]))
-    }
-  }, [showModal, users])
+  const [edits, setEdits] = useState<Partial<EditableFields>>({})
+  const isSelf = getMeta('ol-user_id') === user.id
+  const { allowUpdateDetails, allowUpdateIsAdmin } = user
 
   const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.currentTarget
-    setUserData(prev => ({ ...prev, [name]: value }))
+    setEdits(prev => ({ ...prev, [name]: value }))
   }
 
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, checked } = e.currentTarget
-    setUserData(prev => ({ ...prev, [name]: checked }))
+    setEdits(prev => ({ ...prev, [name]: checked }))
   }
 
   return (
@@ -58,8 +48,9 @@ function UpdateUserModal({
       title={t('update_account_info')}
       showModal={showModal}
       handleCloseModal={handleCloseModal}
-      users={users}
-      options={{ userData }}
+      users={[user]}
+      options={{ userData: edits }}
+      actionIsDisabled={Object.keys(edits).length === 0}
     >
       <OLFormGroup controlId="email-address">
         <OLFormLabel>{t('email_address')}</OLFormLabel>
@@ -70,7 +61,7 @@ function UpdateUserModal({
           type="text"
           name="email"
           onChange={handleTextChange}
-          value={userData.email}
+          value={edits.email ?? user.email}
         />
       </OLFormGroup>
       <OLFormGroup controlId="first-name">
@@ -81,7 +72,7 @@ function UpdateUserModal({
           type="text"
           name="firstName"
           onChange={handleTextChange}
-          value={userData.firstName}
+          value={edits.firstName ?? user.firstName ?? ''}
           disabled={!allowUpdateDetails}
         />
       </OLFormGroup>
@@ -93,7 +84,7 @@ function UpdateUserModal({
           type="text"
           name="lastName"
           onChange={handleTextChange}
-          value={userData.lastName}
+          value={edits.lastName ?? user.lastName ?? ''}
           disabled={!allowUpdateDetails}
         />
       </OLFormGroup>
@@ -105,7 +96,7 @@ function UpdateUserModal({
               onChange={handleCheckboxChange}
               name="isAdmin"
               label={t('set_admin_account')}
-              checked={userData.isAdmin}
+              checked={edits.isAdmin ?? Boolean(user.isAdmin)}
               disabled={isSelf || !allowUpdateIsAdmin}
             />
           </OLFormGroup>

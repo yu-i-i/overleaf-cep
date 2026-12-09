@@ -8,9 +8,10 @@ import OLFormLabel from '@/shared/components/ol/ol-form-label'
 import OLSpinner from '@/shared/components/ol/ol-spinner'
 import { UserRef } from '../../../../types/project/api'
 import { getUserName } from '../util/user'
+import { searchOwners } from '../../user-list/util/api'
 
 const FILTER_DELAY_MS = 200
-const MAX_RESULTS = 100
+const NO_PREFERRED_USERS: UserRef[] = []
 
 function getDisplayName(user: UserRef) {
   return `${getUserName(user)} <${user.email}>`
@@ -19,13 +20,13 @@ function getDisplayName(user: UserRef) {
 const SelectOwnerForm = React.forwardRef<
   HTMLInputElement,
   {
-    loading: boolean
-    users: UserRef[]
+    excludeIds: string[]
+    preferredUsers?: UserRef[]
     value: UserRef | null
     onChange: (user: UserRef | null) => void
   }
 >(function SelectOwnerForm(
-  { loading, users, value, onChange },
+  { excludeIds, preferredUsers = NO_PREFERRED_USERS, value, onChange },
   forwardedRef
 ) {
   const { t } = useTranslation()
@@ -41,48 +42,31 @@ const SelectOwnerForm = React.forwardRef<
     }
   }, [forwardedRef])
 
-  const lastSelectedRef = useRef<UserRef | null>(value)
+  const [inputValue, setInputValue] = useState(value ? getDisplayName(value) : '')
+  const [response, setResponse] = useState<{
+    key: string
+    users: UserRef[]
+    failed: boolean
+  } | null>(null)
 
-  const [inputValue, setInputValue] = useState(
-    value ? getDisplayName(value) : ''
+  const preferredOptions = useMemo(() => {
+    const excluded = new Set(excludeIds)
+    return preferredUsers
+      .filter(user => !excluded.has(user.id))
+      .sort((a, b) => getDisplayName(a).localeCompare(getDisplayName(b)))
+  }, [excludeIds, preferredUsers])
+  const directoryExclusions = useMemo(
+    () => [...excludeIds, ...preferredOptions.map(user => user.id)],
+    [excludeIds, preferredOptions]
   )
-  const [debouncedInput, setDebouncedInput] = useState(inputValue)
-
-  useEffect(() => {
-    lastSelectedRef.current = value
-  }, [value])
-
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      setDebouncedInput(inputValue)
-    }, FILTER_DELAY_MS)
-
-    return () => {
-      window.clearTimeout(id)
-    }
-  }, [inputValue])
-
-  const filteredOptions = useMemo(() => {
-    if (!debouncedInput) {
-      return users.slice(0, MAX_RESULTS)
-    }
-
-    const query = debouncedInput.toLowerCase()
-    const result: UserRef[] = []
-
-    for (const user of users) {
-      const label = getDisplayName(user).toLowerCase()
-
-      if (label.includes(query)) {
-        result.push(user)
-        if (result.length >= MAX_RESULTS) {
-          break
-        }
-      }
-    }
-
-    return result
-  }, [users, debouncedInput])
+  const search = value ? '' : inputValue
+  const requestKey = JSON.stringify([search, directoryExclusions])
+  const result = response?.key === requestKey ? response : null
+  const query = search.toLowerCase()
+  const matchingPreferred = preferredOptions.filter(user =>
+    getDisplayName(user).toLowerCase().includes(query)
+  )
+  const filteredOptions = [...matchingPreferred, ...(result?.users ?? [])]
 
   const focusInput = useCallback(() => {
     inputRef.current?.focus()
@@ -102,18 +86,42 @@ const SelectOwnerForm = React.forwardRef<
     itemToString: item => (item ? getDisplayName(item) : ''),
     defaultHighlightedIndex: 0,
 
-    onInputValueChange: ({ inputValue }) => {
+    onInputValueChange: ({ inputValue, type }) => {
+      if (type !== useCombobox.stateChangeTypes.InputChange) return
       setInputValue(inputValue ?? '')
+      if (value) onChange(null)
     },
 
     onSelectedItemChange: ({ selectedItem }) => {
       if (selectedItem) {
-        lastSelectedRef.current = selectedItem
         onChange(selectedItem)
         setInputValue(getDisplayName(selectedItem))
       }
     },
   })
+
+  useEffect(() => {
+    if (!isOpen) {
+      setResponse(null)
+      return
+    }
+    let cancelled = false
+    const timeout = window.setTimeout(() => {
+      searchOwners(search, directoryExclusions)
+        .then(({ users }) => {
+          if (!cancelled) setResponse({ key: requestKey, users, failed: false })
+        })
+        .catch(() => {
+          if (!cancelled) setResponse({ key: requestKey, users: [], failed: true })
+        })
+    }, FILTER_DELAY_MS)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timeout)
+    }
+  }, [isOpen, search, directoryExclusions, requestKey])
+
+  const loading = isOpen && !result
 
   return (
     <div className="tags-input tags-new">
@@ -134,19 +142,12 @@ const SelectOwnerForm = React.forwardRef<
               ref: inputRef,
               className: 'input',
               size: inputValue.length ? inputValue.length + 5 : 5,
-              type: 'email',
+              type: 'text',
+              autoComplete: 'off',
+              maxLength: 1000,
               placeholder: t('select_a_new_owner_for_projects'),
-              onBlur: () => {
-                const last = lastSelectedRef.current
-                if (last) {
-                  setInputValue(getDisplayName(last))
-                } else {
-                  setInputValue('')
-                  onChange(null)
-                }
-              },
               onKeyDown: e => {
-                if (e.key === 'Enter' && highlightedIndex === -1) {
+                if (e.key === 'Enter' && !filteredOptions[highlightedIndex]) {
                   e.preventDefault()
                 }
               },
@@ -161,12 +162,6 @@ const SelectOwnerForm = React.forwardRef<
             { show: isOpen }
           )}
         >
-          {isOpen && filteredOptions.length === 0 && (
-            <li className="dropdown-item text-muted">
-              {t('No results')}
-            </li>
-          )}
-
           {isOpen &&
             filteredOptions.map((item, index) => (
               <li
@@ -185,6 +180,11 @@ const SelectOwnerForm = React.forwardRef<
                 </OLDropdownItem>
               </li>
             ))}
+          {isOpen && result && (result.failed || filteredOptions.length === 0) && (
+            <li className="dropdown-item text-muted">
+              {t(result.failed ? 'generic_something_went_wrong' : 'No results')}
+            </li>
+          )}
         </ul>
       </div>
     </div>

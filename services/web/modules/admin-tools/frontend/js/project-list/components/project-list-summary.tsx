@@ -12,7 +12,7 @@ const OPTIONS = [20, 40, 80]
 export default function ProjectListSummary() {
   const {
     visibleProjects,
-    hiddenProjectsCount,
+    totalProjectsCount,
     projectsPerPage,
     setProjectsPerPage,
   } = useProjectListContext()
@@ -21,14 +21,17 @@ export default function ProjectListSummary() {
 
   return (
     <div className="text-center">
-        <span aria-live="polite">
-          {t('showing_x_out_of_n_projects', {
-            x: visibleProjects.length,
-            n: visibleProjects.length + hiddenProjectsCount,
-          })}
-        </span>
-
-        <span className="mx-2">·</span>
+        {totalProjectsCount !== null && (
+          <>
+            <span aria-live="polite">
+              {t('showing_x_out_of_n_projects', {
+                x: visibleProjects.length,
+                n: totalProjectsCount,
+              })}
+            </span>
+            <span className="mx-2">·</span>
+          </>
+        )}
 
         <span className="d-inline-flex gap-1">
           <OLDropdown>

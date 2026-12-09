@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { Sort } from '../../../../../types/project/api'
+import MaterialIcon from '@/shared/components/material-icon'
+import OLSpinner from '@/shared/components/ol/ol-spinner'
+
+type Sort = { by: string; order: 'asc' | 'desc' }
 
 type SortBtnOwnProps = {
   column: string
@@ -51,4 +54,47 @@ function withContent<T extends SortBtnOwnProps>(
   return WithContent
 }
 
-export default withContent
+export { withContent }
+
+function SortBtn({
+  onClick,
+  text,
+  iconType,
+  screenReaderText,
+  showSpinner,
+}: SortBtnProps) {
+  return (
+    <button
+      className="table-header-sort-btn d-none d-md-inline-flex align-items-center"
+      style={{ overflow: 'visible', textOverflow: 'clip' }}
+      onClick={onClick}
+      aria-label={screenReaderText}
+    >
+      <span
+        style={{
+          minWidth: 0,
+          overflow: 'hidden',
+          textOverflow: 'clip',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {text}
+      </span>
+      {(showSpinner || iconType) && (
+        <span
+          className="d-inline-flex align-items-center justify-content-center flex-shrink-0"
+          style={{ width: '1.5em', marginLeft: '0.15em' }}
+          aria-hidden="true"
+        >
+          {showSpinner ? (
+            <OLSpinner size="sm" />
+          ) : iconType ? (
+            <MaterialIcon type={iconType} />
+          ) : null}
+        </span>
+      )}
+    </button>
+  )
+}
+
+export const SortByButton = withContent(SortBtn)

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import useSort from '../../hooks/use-sort'
-import withContent, { SortBtnProps } from '../sort/with-content'
+import { withContent, SortBtnProps } from '../../../components/list-sort-button'
 import { useProjectListContext } from '../../context/project-list-context'
 import { Sort } from '../../../../../types/project/api'
 import {

@@ -7,7 +7,6 @@ import OLFormGroup from '@/shared/components/ol/ol-form-group'
 import OLFormCheckbox from '@/shared/components/ol/ol-form-checkbox'
 import OLForm from '@/shared/components/ol/ol-form'
 import SelectOwnerForm from '../../../project-list/components/select-owner-form'
-import { useUserListContext } from '../../../user-list/context/user-list-context'
 import { UserRef } from '../../../../../types/project/api'
 
 type DeleteUserModalProps = Pick<
@@ -22,7 +21,6 @@ function DeleteUserModal({
   handleCloseModal,
 }: DeleteUserModalProps) {
   const { t } = useTranslation()
-  const { loadedUsers } = useUserListContext()
 
   const [usersToDisplay, setUsersToDisplay] = useState<typeof users>([])
   const [sendEmail, setSendEmail] = useState<boolean>(false)
@@ -31,20 +29,22 @@ function DeleteUserModal({
 
   const selectOwnerInputRef = useRef<HTMLInputElement>(null)
 
-  const potentialOwners = useMemo(() => {
-    if (!loadedUsers) return []
-    const excludeIds = new Set(users.map(u => u.id))
-    return loadedUsers.filter(
-      user => !user.deleted && !excludeIds.has(user.id)
-    )
-  }, [loadedUsers, users])
+  const excludeIds = useMemo(
+    () => (usersToDisplay.length ? usersToDisplay : users).map(user => user.id),
+    [usersToDisplay, users]
+  )
+
+  useEffect(() => {
+    if (showModal) {
+      setSendEmail(false)
+      setTransferProjects(false)
+      setNewOwner(null)
+    }
+  }, [showModal])
 
   useEffect(() => {
     if (showModal) {
       setUsersToDisplay(displayUsers => displayUsers.length ? displayUsers : users)
-      setSendEmail(false)
-      setTransferProjects(false)
-      setNewOwner(null)
     } else {
       setUsersToDisplay([])
     }
@@ -119,8 +119,7 @@ function DeleteUserModal({
           <OLFormGroup className="mt-2">
             <SelectOwnerForm
               ref={selectOwnerInputRef}
-              loading={!potentialOwners.length}
-              users={potentialOwners}
+              excludeIds={excludeIds}
               value={newOwner}
               onChange={setNewOwner}
             />

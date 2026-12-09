@@ -7,6 +7,8 @@ import {
 // Bound the directory lookups, BSON arrays and owner IDs sent to the web worker.
 // Larger directories use a database-side sort over narrow project keys.
 const MAX_BATCH_OWNERS = 256
+// After grouping owners by name, the page query orders only ranks, dates and IDs.
+const PROJECT_KEY_COLLATION = { locale: 'simple' }
 
 function projectOwnerName(deleted) {
   const prefix = deleted ? '$user.' : '$'
@@ -277,11 +279,13 @@ export async function getOwnerSortedPage(
       options.filter === 'deleted' ? 'project.owner_ref' : 'owner_ref'
     const ownerQuery = { $and: [query, { [field]: firstOwnerId }] }
     rows = await aggregate(
-      buildProjectPipeline(options, ownerQuery, pageNumber)
+      buildProjectPipeline(options, ownerQuery, pageNumber),
+      PROJECT_KEY_COLLATION
     )
   } else if (summary.buckets.length) {
     rows = await aggregate(
-      buildOwnerBucketPage(options, query, summary.buckets, offset)
+      buildOwnerBucketPage(options, query, summary.buckets, offset),
+      PROJECT_KEY_COLLATION
     )
   } else {
     // The unique final sort key makes the opposite ordering an exact reversal.

@@ -36,6 +36,10 @@ function SearchForm({
     setLocalValue(inputValue)
   }, [inputValue])
 
+  useEffect(() => () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+  }, [])
+
   const handleChange: React.ComponentProps<
     typeof OLFormControl
   >['onChange'] = e => {
@@ -57,6 +61,7 @@ function SearchForm({
   }
 
   const handleClear = () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
     setLocalValue('')
     setInputValue('')
   }
@@ -73,6 +78,7 @@ function SearchForm({
           <OLFormControl
             name="search"
             type="text"
+            maxLength={1000}
             value={localValue}
             onChange={handleChange}
             placeholder={placeholder}

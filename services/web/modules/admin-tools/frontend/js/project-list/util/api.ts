@@ -9,14 +9,26 @@ export type TransferOwnershipOptions = {
   skipEmails: boolean
 }
 
+function projectsUrl(userId: string | null) {
+  return userId ? `/admin/user/${userId}/projects` : '/admin/projects'
+}
+
 export function getProjects({
   userId,
   ...body
 }: GetProjectsRequestBody & {
   userId: string | null
 }): Promise<GetProjectsResponseBody> {
-  const url = userId ? `/admin/user/${userId}/projects` : '/admin/projects'
-  return postJSON(url, { body })
+  return postJSON(projectsUrl(userId), { body })
+}
+
+export function getProjectCount({
+  userId,
+  filters,
+}: Pick<GetProjectsRequestBody, 'filters'> & {
+  userId: string | null
+}): Promise<{ totalSize: number }> {
+  return postJSON(`${projectsUrl(userId)}/count`, { body: { filters } })
 }
 
 export function deleteProject(projectId: string) {

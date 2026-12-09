@@ -1,6 +1,5 @@
 import Path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import _ from 'lodash'
 import crypto from 'crypto'
 import Settings from '@overleaf/settings'
 import logger from '@overleaf/logger'
@@ -22,8 +21,18 @@ import HttpErrorHandler from '../../../../app/src/Features/Errors/HttpErrorHandl
 import ErrorController from '../../../../app/src/Features/Errors/ErrorController.mjs'
 import Errors, { OError } from '../../../../app/src/Features/Errors/Errors.js'
 import { db } from '../../../../app/src/infrastructure/mongodb.mjs'
+import { getTotalFromPage } from './ListPagination.mjs'
+import {
+  buildOwnerSearchPipeline,
+  buildUserListPipeline,
+  buildUserQuery,
+  formatUserIdentity,
+  parseOwnerSearchRequest,
+  parseUserListRequest,
+} from './UserListQuery.mjs'
 
 const __dirname = Path.dirname(fileURLToPath(import.meta.url))
+const NAME_COLLATION = { locale: 'en', strength: 1 }
 
 const externalAuth = process.env.EXTERNAL_AUTH ?
                      process.env.EXTERNAL_AUTH.split(/\s+/).filter(m => m && m !== 'none') : []
@@ -165,12 +174,53 @@ async function sendActivationEmail(req, res, next) {
   res.sendStatus(200)
 }
 
-async function getUsersJson(req, res) {
-  const { filters, page, sort } = req.body
-  const usersPage = await _getUsers(filters, sort, page)
-  res.json(usersPage)
+function getUserListQuery(req) {
+  const options = parseUserListRequest(req)
+  const deleted = options.filter === 'deleted'
+  const model = deleted ? DeletedUser : User
+  const yearAgo = new Date()
+  yearAgo.setFullYear(yearAgo.getFullYear() - 1)
+
+  const query = buildUserQuery(options, yearAgo, availableAuthMethods)
+  return { options, deleted, model, yearAgo, query }
 }
 
+async function getUserCountJson(req, res) {
+  const { model, query } = getUserListQuery(req)
+  const start = performance.now()
+  const totalSize = await model.countDocuments(query).exec()
+  res.append('Server-Timing', `user-count;dur=${(performance.now() - start).toFixed(1)}`)
+  res.json({ totalSize })
+}
+
+async function getUsersJson(req, res) {
+  const { options, deleted, model, yearAgo, query } = getUserListQuery(req)
+  const { sort, page } = options
+  const start = performance.now()
+  const pipeline = buildUserListPipeline(options, query, page.number)
+  const collation = sort.by === 'name' ? NAME_COLLATION
+    : sort.by === 'email' ? { locale: 'en', strength: 2 } : { locale: 'simple' }
+  const rows = await model.aggregate(pipeline).collation(collation).allowDiskUse(true).exec()
+  res.append('Server-Timing', `user-page;dur=${(performance.now() - start).toFixed(1)}`)
+  res.json({
+    page,
+    totalSize: getTotalFromPage(page, rows.length),
+    users: rows.map(row =>
+      deleted
+        ? _formatUserInfo(row.user, yearAgo, true, row.deleterData?.deletedAt)
+        : _formatUserInfo(row, yearAgo, false)
+    ),
+  })
+}
+
+async function searchOwners(req, res) {
+  const options = parseOwnerSearchRequest(req)
+  const rows = await User.aggregate(buildOwnerSearchPipeline(options))
+    .collation(NAME_COLLATION)
+    .allowDiskUse(true)
+    .exec()
+  res.json({ users: rows.map(formatUserIdentity) })
+}
 
 async function activateAccountPage(req, res, next) {
   // An 'activation' is actually just a password reset on an account that
@@ -200,104 +250,11 @@ async function activateAccountPage(req, res, next) {
   })
 }
 
-async function _getUsers(
-  filters = {},
-  sort = { by: 'name', order: 'asc' },
-  page = { size: 20 }
-) {
-  const projection = {
-    _id: 1,
-    email: 1,
-    first_name: 1,
-    last_name: 1,
-    lastActive: 1,
-    lastLoggedIn: 1,
-    signUpDate: 1,
-    loginCount: 1,
-    isAdmin: 1,
-    hashedPassword: 1,
-    samlIdentifiers: 1,
-    thirdPartyIdentifiers: 1,
-    suspended: 1,
-  }
-  const projectionDeleted = {};
-  for (const key of Object.keys(projection)) {
-    projectionDeleted[key] = `$user.${key}`
-  }
-  projectionDeleted.deletedAt = '$deleterData.deletedAt'
-
-  const activeUsers = await UserGetter.promises.getUsers({}, projection)
-  const deletedUsers = await DeletedUser.aggregate([
-    { $match: { user: { $type: 'object' } } },
-    { $project: projectionDeleted },
-  ])
-
-  const allUsers = [...activeUsers, ...deletedUsers]
-
-  const formattedUsers = _formatUsers(allUsers)
-  const filteredUsers = _applyFilters(formattedUsers, filters)
-  const users = _sortAndPaginate(filteredUsers, sort, page)
-
-  return {
-    totalSize: filteredUsers.length,
-    users,
-  }
-}
-
-function _formatUsers(users) {
-  const formattedUsers = []
-  const yearAgo = new Date()
-  yearAgo.setFullYear(yearAgo.getFullYear() - 1)
-
-  for (const user of users) {
-    formattedUsers.push(
-      _formatUserInfo(user, yearAgo)
-    )
-  }
-
-  return formattedUsers
-}
-
-function _applyFilters(users, filters) {
-  if (!_hasActiveFilter(filters)) {
-    return users
-  }
-  return users.filter(user => _matchesFilters(user, filters))
-}
-
-function _sortAndPaginate(users, sort, page) {
-  if (
-    (sort.by && !['lastActive', 'signUpDate', 'email', 'name', 'deletedAt'].includes(sort.by)) ||
-    (sort.order && !['asc', 'desc'].includes(sort.order))
-  ) {
-    throw new OError('Invalid sorting criteria', { sort })
-  }
-
-  const LAST = '\uffff'
-  const sortedUsers =
-    sort.by === 'name'
-      ? [...users].sort((a, b) =>
-          (a.lastName ?? LAST).localeCompare(b.lastName ?? LAST, undefined, { sensitivity: 'base' }) ||
-          (a.firstName ?? LAST).localeCompare(b.firstName ?? LAST, undefined, { sensitivity: 'base' }) ||
-          (a.email ?? LAST).localeCompare(b.email ?? LAST, undefined, { sensitivity: 'base' })
-        )
-      : _.orderBy(
-          users,
-          [u => {
-            const key = sort.by || 'signUpDate'
-            const value = u[key]
-            return typeof value === 'string' ? (value ?? LAST).toLowerCase() : value
-          }],
-          [sort.order || 'desc']
-        )
-  return sortedUsers
-}
-
-function _formatUserInfo(user, maxDate) {
+function _formatUserInfo(user, maxDate, deleted, deletedAt) {
   let authMethods = []
-  if (availableAuthMethods.includes('local') && user.hashedPassword) authMethods.push('local')
-  if (availableAuthMethods.includes('saml') && user.samlIdentifiers?.length) authMethods.push('saml')
-  if (availableAuthMethods.includes('oidc') && user.thirdPartyIdentifiers?.length) authMethods.push('oidc')
+  if (availableAuthMethods.includes('local') && user.hasLocalPassword) authMethods.push('local')
+  if (availableAuthMethods.includes('saml') && user.hasSaml) authMethods.push('saml')
+  if (availableAuthMethods.includes('oidc') && user.hasOidc) authMethods.push('oidc')
 // If none of the above, mark as LDAP
   if (availableAuthMethods.includes('ldap') && authMethods.length === 0 && user.loginCount !== 0) authMethods.push('ldap')
 
@@ -306,10 +263,7 @@ function _formatUserInfo(user, maxDate) {
   const allowUpdateIsAdmin = authMethods.length === 0 || !authMethods.every(m => userIsAdminUpdatedOnLogin[m])
 
   return {
-    id: user._id.toString(),
-    email: user.email,
-    firstName: user.first_name,
-    lastName: user.last_name,
+    ...formatUserIdentity(user),
     isAdmin: user.isAdmin,
     loginCount: user.loginCount,
     signUpDate: user.signUpDate,
@@ -320,45 +274,9 @@ function _formatUserInfo(user, maxDate) {
     allowUpdateIsAdmin,
     ...(user.suspended && { suspended: user.suspended }),
     inactive: !user.lastActive || user.lastActive < maxDate,
-    ...(user.deletedAt && { deletedAt: user.deletedAt }),
-    deleted: Boolean(user.deletedAt),
+    ...(deletedAt && { deletedAt }),
+    deleted,
   }
-}
-
-function _matchesFilters(user, filters) {
-  if (
-    filters.search?.length &&
-    user.email.toLowerCase().indexOf(filters.search.toLowerCase()) === -1 &&
-    user.firstName?.toLowerCase().indexOf(filters.search.toLowerCase()) === -1 &&
-    user.lastName?.toLowerCase().indexOf(filters.search.toLowerCase()) === -1
-  ) { return false }
-  // Deleted users only match the 'deleted' filter
-  if (user.deleted) return Boolean(filters.deleted)
-  if (filters.all) return true
-  if (filters.admin) return user.isAdmin
-  if (filters.inactive && !user.inactive) return false
-  if (filters.suspended && !user.suspended) return false
-  for (const method of availableAuthMethods) {
-    if (filters[method] && !user.authMethods.includes(method)) {
-      return false
-    }
-  }
-  return true
-}
-
-function _hasActiveFilter(filters) {
-  return Boolean(
-    filters.deleted ||
-    filters.all ||
-    filters.admin ||
-    filters.inactive ||
-    filters.suspended ||
-    filters.local ||
-    filters.saml ||
-    filters.oidc ||
-    filters.ldap ||
-    filters.search?.length
-  )
 }
 
 async function deleteUser(req, res, next) {
@@ -373,7 +291,7 @@ async function deleteUser(req, res, next) {
       await OwnershipTransferHandler.promises.transferAllProjectsToUser({
         fromUserId: userId,
         toUserId,
-        ipAddress: '0.0.0.0',
+        ipAddress: req.ip,
       })
     } catch (err) {
       logger.warn({ userId, toUserId }, err.message)
@@ -389,19 +307,11 @@ async function deleteUser(req, res, next) {
       skipEmail: !sendEmail,
     })
   } catch (err) {
-    logger.warn({ deleterUser, userId }, err.message)
-    if (toUserId) {
-      try { // failed to delete user, try to transfer all projects back
-        await OwnershipTransferHandler.promises.transferAllProjectsToUser({
-          toUserId,
-          fromUserId: userId,
-          ipAddress: '0.0.0.0',
-        })
-      } catch (e) {
-        logger.warn({ toUserId, userId }, 'Failed to transfer the projects ownership back: ' + e.message)
-      }
-    }
-    const message = 'Something went wrong. Does the account still exist?'
+    logger.warn({ err, deleterUserId, userId, toUserId }, 'Failed to delete user account')
+    // A bulk transfer back would also move projects the recipient already owned.
+    const message = toUserId
+      ? 'Account deletion failed after the ownership transfer completed.'
+      : 'Something went wrong. Does the account still exist?'
     return HttpErrorHandler.unprocessableEntity(req, res, message)
   }
 
@@ -420,7 +330,7 @@ async function purgeDeletedUser(req, res, next) {
   try {
     await UserDeleter.promises.expireDeletedUser(userId)
   } catch (err) {
-    logger.warn({ restorerId, userId }, err.message)
+    logger.warn({ err, deleterUserId, userId }, 'Failed to purge deleted user account')
     const message = 'Something went wrong. The user is already deleted?'
     return HttpErrorHandler.unprocessableEntity(req, res, message)
   }
@@ -463,7 +373,10 @@ async function restoreDeletedUser(req, res, next) {
   }
 
   try {
-    const projects = await DeletedProject.find({ "project.owner_ref": userId }).exec()
+    const projects = await DeletedProject.find(
+      { 'project.owner_ref': userId },
+      { 'deleterData.deletedProjectId': 1, _id: 0 }
+    ).lean().exec()
     logger.info(
       { userId, projectCount: projects.length },
       'found user projects to restore'
@@ -602,6 +515,8 @@ async function getAdditionalUserInfo(req, res, next) {
 export default {
   manageUsersPage: expressify(manageUsersPage),
   getUsersJson: expressify(getUsersJson),
+  getUserCountJson: expressify(getUserCountJson),
+  searchOwners: expressify(searchOwners),
   getAdditionalUserInfo: expressify(getAdditionalUserInfo),
   registerNewUser: expressify(registerNewUser),
   activateAccountPage: expressify(activateAccountPage),

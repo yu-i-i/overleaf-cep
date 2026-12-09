@@ -3,16 +3,10 @@ import { useTranslation } from 'react-i18next'
 import ProjectsActionModal from './projects-action-modal'
 import ProjectsList from './projects-list'
 import SelectOwnerForm from '../select-owner-form'
-import { useUserListContext } from '../../../user-list/context/user-list-context'
-import { useProjectListContext } from '../../context/project-list-context'
-import { User } from '../../../../../types/user/api'
-import OLRow from '@/shared/components/ol/ol-row'
-import OLCol from '@/shared/components/ol/ol-col'
+import { UserRef } from '../../../../../types/project/api'
 import OLForm from '@/shared/components/ol/ol-form'
 import OLFormGroup from '@/shared/components/ol/ol-form-group'
-import OLFormLabel from '@/shared/components/ol/ol-form-label'
 import OLFormCheckbox from '@/shared/components/ol/ol-form-checkbox'
-import OLSpinner from '@/shared/components/ol/ol-spinner'
 
 type TransferProjectModalProps = Pick<
   React.ComponentProps<typeof ProjectsActionModal>,
@@ -29,24 +23,20 @@ function TransferProjectModal({
   const [projectsToDisplay, setProjectsToDisplay] = useState<typeof projects>(
     []
   )
-  const { loadedUsers } = useUserListContext()
-  const { projectsOwnerId } = useProjectListContext()
-
-  const potentialOwners = useMemo(() => {
-    if (!loadedUsers) return null;
-    const result: UserRef[] = []
-    for (const user of loadedUsers) {
-      if (!user.deleted && user.id !== projectsOwnerId) {
-        result.push({
-          id: user.id,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          email: user.email
-        })
+  const sourceProjects = projectsToDisplay.length ? projectsToDisplay : projects
+  const excludeIds = useMemo(
+    () => [...new Set(sourceProjects.flatMap(project => project.owner ? [project.owner] : []))],
+    [sourceProjects]
+  )
+  const preferredUsers = useMemo(() => {
+    const collaborators = new Map<string, UserRef>()
+    for (const project of sourceProjects) {
+      for (const user of project.collaborators) {
+        collaborators.set(user.id, user)
       }
     }
-    return result
-  }, [loadedUsers, projectsOwnerId])
+    return [...collaborators.values()]
+  }, [sourceProjects])
 
   const [newOwner, setNewOwner] = useState<UserRef | null>(null)
   const [sendEmails, setSendEmails] = useState(false)
@@ -90,14 +80,15 @@ function TransferProjectModal({
       handleCloseModal={handleCloseModal}
       projects={projects}
       options={options}
+      actionIsDisabled={!newOwner}
     >
       <p>{t('ownership_of_projects_will_be_transferred')}</p>
       <ProjectsList projects={projects} projectsToDisplay={projectsToDisplay} />
       <OLForm id="ownership-form">
         <OLFormGroup>
           <SelectOwnerForm
-            loading={!potentialOwners}
-            users={potentialOwners || []}
+            excludeIds={excludeIds}
+            preferredUsers={preferredUsers}
             value={newOwner}
             onChange={setNewOwner}
           />

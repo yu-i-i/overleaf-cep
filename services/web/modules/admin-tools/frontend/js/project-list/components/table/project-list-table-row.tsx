@@ -1,5 +1,5 @@
+import { getUserName } from '../../util/user'
 import { memo } from 'react'
-import OwnerCell from './cells/owner-cell'
 import DateCell from './cells/date-cell'
 import { Filter } from '../../context/project-list-context'
 import ActionsCell from './cells/actions-cell'
@@ -7,7 +7,6 @@ import ActionsDropdown from '../dropdown/actions-dropdown'
 import { Project } from '../../../../../types/project/api'
 import { ProjectCheckbox } from './project-checkbox'
 import { ProjectListOwnerName } from './project-list-owner-name'
-import { useUserIdentityContext } from '../../../user-list/context/user-identity-context'
 
 type ProjectListTableRowProps = {
   project: Project
@@ -15,11 +14,8 @@ type ProjectListTableRowProps = {
   filter: Filter
 }
 function ProjectListTableRow({ project, selected, filter }: ProjectListTableRowProps) {
-  const { getUserNameById } = useUserIdentityContext()
-  const ownerName = getUserNameById(project.owner)
-  const actorName = filter !== 'deleted' ?
-    getUserNameById(project.lastUpdatedBy) :
-    getUserNameById(project.deleterId)
+  const ownerName = getUserName(project.ownerInfo)
+  const actorName = getUserName(project.activityUser)
   const eventDate = filter !== 'deleted' ? project.lastUpdated : project.deletedAt
 
   return (

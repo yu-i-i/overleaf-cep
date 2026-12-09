@@ -9,7 +9,7 @@ import {
 } from '@/shared/components/ol/ol-dropdown-menu'
 import { useUserListContext } from '../../context/user-list-context'
 import useSort from '../../hooks/use-sort'
-import withContent, { SortBtnProps } from '../sort/with-content'
+import { withContent, SortBtnProps } from '../../../components/list-sort-button'
 import { Sort } from '../../../../../types/user/api'
 
 function Item({ onClick, text, iconType }: SortBtnProps) {

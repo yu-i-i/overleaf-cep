@@ -3,26 +3,10 @@ import { useTranslation } from 'react-i18next'
 import UserListTableRow from './user-list-table-row'
 import { useUserListContext } from '../../context/user-list-context'
 import useSort from '../../hooks/use-sort'
-import withContent, { SortBtnProps } from '../sort/with-content'
+import { SortByButton } from '../../../components/list-sort-button'
 import OLTable from '@/shared/components/ol/ol-table'
 import OLFormCheckbox from '@/shared/components/ol/ol-form-checkbox'
-import MaterialIcon from '@/shared/components/material-icon'
 import OLSpinner from '@/shared/components/ol/ol-spinner'
-
-function SortBtn({ onClick, text, iconType, screenReaderText }: SortBtnProps) {
-  return (
-    <button
-      className="table-header-sort-btn d-none d-md-inline-block"
-      onClick={onClick}
-      aria-label={screenReaderText}
-    >
-      <span>{text}</span>
-      {iconType && <MaterialIcon type={iconType} />}
-    </button>
-  )
-}
-
-const SortByButton = withContent(SortBtn)
 
 function UserListTable() {
   const { t } = useTranslation()
@@ -31,13 +15,19 @@ function UserListTable() {
     isLoading,
     error,
     sort,
-    selectedUsers,
+    appliedSort,
+    isSorting,
+    showSortProgress,
+    selectedUserIds,
     selectOrUnselectAllUsers,
     selfVisibleCount,
     filter,
   } = useUserListContext()
   const { handleSort } = useSort()
+  const displayedSort = appliedSort ?? sort
   const checkAllRef = useRef<HTMLInputElement>(null)
+  const selectableCount = visibleUsers.length - selfVisibleCount
+  const selectedCount = visibleUsers.filter(user => selectedUserIds.has(user.id)).length
 
   const handleAllUsersCheckboxChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -49,10 +39,9 @@ function UserListTable() {
   useEffect(() => {
     if (checkAllRef.current) {
       checkAllRef.current.indeterminate =
-        selectedUsers.length > 0 &&
-        selectedUsers.length + selfVisibleCount !== visibleUsers.length
+        selectedCount > 0 && selectedCount < selectableCount
     }
-  }, [selectedUsers, visibleUsers])
+  }, [selectedCount, selectableCount])
 
   return (
     <OLTable
@@ -72,11 +61,8 @@ function UserListTable() {
               name="select_all_users"
               autoComplete="off"
               onChange={handleAllUsersCheckboxChange}
-              checked={
-                visibleUsers.length === selectedUsers.length + selfVisibleCount  &&
-                visibleUsers.length - selfVisibleCount !== 0
-              }
-              disabled={visibleUsers.length - selfVisibleCount === 0}
+              checked={selectableCount > 0 && selectedCount === selectableCount}
+              disabled={selectableCount === 0}
               aria-label={t('select_all_users')}
               inputRef={checkAllRef}
             />
@@ -85,8 +71,8 @@ function UserListTable() {
             className="dash-cell-name"
             aria-label={t('title')}
             aria-sort={
-              sort.by === 'title'
-                ? sort.order === 'asc'
+              displayedSort.by === 'name'
+                ? displayedSort.order === 'asc'
                   ? 'ascending'
                   : 'descending'
                 : undefined
@@ -96,6 +82,8 @@ function UserListTable() {
               column="name"
               text={t('name')}
               sort={sort}
+              appliedSort={appliedSort}
+              showSortProgress={showSortProgress}
               onClick={() => handleSort('name')}
             />
           </th>
@@ -109,8 +97,8 @@ function UserListTable() {
             className="dash-cell-email d-none d-md-table-cell"
             aria-label={t('email')}
             aria-sort={
-              sort.by === 'email'
-                ? sort.order === 'asc'
+              displayedSort.by === 'email'
+                ? displayedSort.order === 'asc'
                   ? 'ascending'
                   : 'descending'
                 : undefined
@@ -120,6 +108,8 @@ function UserListTable() {
               column="email"
               text={t('email')}
               sort={sort}
+              appliedSort={appliedSort}
+              showSortProgress={showSortProgress}
               onClick={() => handleSort('email')}
             />
           </th>
@@ -128,8 +118,8 @@ function UserListTable() {
               className="dash-cell-date-signup d-none d-md-table-cell"
               aria-label={t('signed_up')}
               aria-sort={
-                sort.by === 'signUpDate'
-                  ? sort.order === 'asc'
+                displayedSort.by === 'signUpDate'
+                  ? displayedSort.order === 'asc'
                     ? 'ascending'
                     : 'descending'
                   : undefined
@@ -139,6 +129,8 @@ function UserListTable() {
                 column="signUpDate"
                 text={t('signed_up')}
                 sort={sort}
+                appliedSort={appliedSort}
+                showSortProgress={showSortProgress}
                 onClick={() => handleSort('signUpDate')}
               />
             </th>
@@ -147,8 +139,8 @@ function UserListTable() {
               className="dash-cell-date-signup d-none d-md-table-cell"
               aria-label={t('deleted_at')}
               aria-sort={
-                sort.by === 'deletedAt'
-                  ? sort.order === 'asc'
+                displayedSort.by === 'deletedAt'
+                  ? displayedSort.order === 'asc'
                     ? 'ascending'
                     : 'descending'
                   : undefined
@@ -158,6 +150,8 @@ function UserListTable() {
                 column="deletedAt"
                 text={t('deleted_at')}
                 sort={sort}
+                appliedSort={appliedSort}
+                showSortProgress={showSortProgress}
                 onClick={() => handleSort('deletedAt')}
               />
             </th>
@@ -166,8 +160,8 @@ function UserListTable() {
             className="dash-cell-date-active d-none d-md-table-cell"
             aria-label={t('last_active')}
             aria-sort={
-              sort.by === 'lastActive'
-                ? sort.order === 'asc'
+              displayedSort.by === 'lastActive'
+                ? displayedSort.order === 'asc'
                   ? 'ascending'
                   : 'descending'
                 : undefined
@@ -177,6 +171,8 @@ function UserListTable() {
               column="lastActive"
               text={t('last_active')}
               sort={sort}
+              appliedSort={appliedSort}
+              showSortProgress={showSortProgress}
               onClick={() => handleSort('lastActive')}
             />
           </th>
@@ -186,11 +182,11 @@ function UserListTable() {
         </tr>
       </thead>
       <tbody>
-        {!isLoading && visibleUsers.length > 0 ? (
+        {visibleUsers.length > 0 ? (
           visibleUsers.map(u => (
             <UserListTableRow
               user={u}
-              selected={selectedUsers.some(({ id }) => id === u.id)}
+              selected={selectedUserIds.has(u.id)}
               key={u.id}
               filter={filter}
             />
@@ -198,7 +194,7 @@ function UserListTable() {
         ) : (
           <tr className="no-users">
             <td className="text-center" colSpan={6}>
-              {isLoading && !error ? (
+              {isLoading && !isSorting ? (
                 <div className="d-flex align-items-center justify-content-center gap-2 py-3" role="status">
                   <OLSpinner size="sm" />
                   <span>{t('loading')}</span>
