@@ -4,9 +4,11 @@ on:
   schedule:
     - cron: "41 5 * * 1"
   workflow_dispatch:
+  push:
+    branches: [develop]
 
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
   issues: write
 
@@ -15,54 +17,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  inspect:
-    runs-on: ubuntu-latest
+  compare:
+    name: Compare CE+ ext-ce
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - name: Checkout development baseline
+      - name: Checkout project integration branch
         uses: actions/checkout@v4
         with:
           ref: develop
           fetch-depth: 0
-      - name: Fetch CE+ source
+      - name: Fetch both read-only upstreams
         run: |
+          git remote add upstream-official https://github.com/overleaf/overleaf.git
           git remote add upstream-cep https://github.com/yu-i-i/overleaf-cep.git
-          git fetch --no-tags upstream-cep ext-ce
-      - name: Compare and report
-        id: compare
-        shell: bash
-        run: |
-          set -euo pipefail
-          base="$(git rev-parse HEAD)"
-          upstream="$(git rev-parse upstream-cep/ext-ce)"
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
-          if git merge-base "$base" "$upstream" >/dev/null 2>&1; then
-            ahead="$(git rev-list --count "$base..$upstream")"
-            behind="$(git rev-list --count "$upstream..$base")"
-            printf '## CE+ upstream check\n\n- Local develop: `%s`\n- CE+ ext-ce: `%s`\n- Upstream-only commits: %s\n- Local-only commits: %s\n\n' "$base" "$upstream" "$ahead" "$behind" > report.md
-            git log --oneline --decorate "$base..$upstream" >> report.md || true
-            git diff --stat "$base...$upstream" >> report.md || true
-            if [ "$ahead" -gt 0 ]; then echo "updates=true" >> "$GITHUB_OUTPUT"; else echo "updates=false" >> "$GITHUB_OUTPUT"; fi
-          else
-            echo "## CE+ upstream check\n\nNo merge base was found. Manual ancestry investigation is required.\n\n- Local develop: `$base`\n- CE+ ext-ce: `$upstream`" > report.md
-            echo "updates=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Publish report artifact
+          git fetch --prune --tags upstream-official main
+          git fetch --prune --tags upstream-cep ext-ce
+          git fetch origin develop
+      - name: Compare source range and open review PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          UPSTREAM_REMOTE: upstream-cep
+          UPSTREAM_BRANCH: ext-ce
+          OTHER_REMOTE: upstream-official
+          OTHER_BRANCH: main
+          SOURCE_LABEL: Overleaf CE+
+          SOURCE_URL: https://github.com/yu-i-i/overleaf-cep
+          REPORT_PATH: ${{ runner.temp }}/upstream-cep-report.md
+        run: bash tools/upstream-sync-report.sh
+      - name: Upload comparison report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cep-upstream-report
-          path: report.md
-      - name: Open or update synchronization PR
-        if: steps.compare.outputs.updates == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ steps.compare.outputs.base }}
-          UPSTREAM_SHA: ${{ steps.compare.outputs.upstream }}
-        run: |
-          set -euo pipefail
-          branch="sync/upstream-cep-${UPSTREAM_SHA:0:12}"
-          title="Review CE+ updates through ${UPSTREAM_SHA:0:12}"
-          body="$(cat report.md)
-          
-          This is a review-only synchronization proposal. No upstream code is merged automatically. Review CE+ behavior, Estcool9 changes, security, tests and staging before integration."
-          gh pr create --repo "$GITHUB_REPOSITORY" --base develop --head "$branch" --title "$title" --body "$body" 2>/dev/null || gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open
+          path: ${{ runner.temp }}/upstream-cep-report.md
+          if-no-files-found: warn
+          retention-days: 30

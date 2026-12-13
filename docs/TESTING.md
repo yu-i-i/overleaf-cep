@@ -1,19 +1,29 @@
 # Testing and release validation
 
-## Developer checks
+## Reproducible CI
 
-The monorepo declares Node.js >=24.18.1 and Yarn 4.18.0. Use Corepack. Root checks include:
+The repository pins Node.js `24.18.1` or later and Yarn `4.18.0`. Use Corepack.
+
+The GitHub Actions workflow `.github/workflows/application-validation.yml` runs for PRs targeting `develop`, `main` or `stable`, pushes to `develop`, and manual dispatch. It performs an immutable lockfile install, monorepo formatting, root ESLint, then unit tests for the CLSI compile service, real-time service, CE+ Nextcloud sync service and Overleaf web application.
+
+Run the same checks locally:
 
 ```bash
+corepack enable
+corepack yarn install --immutable
 corepack yarn format:monorepo-check
 corepack yarn lint
+corepack yarn workspace @overleaf/clsi test:unit
+corepack yarn workspace @overleaf/real-time test:unit
+corepack yarn workspace @overleaf/nextcloud-sync test:unit
+corepack yarn workspace @overleaf/web test:unit
 ```
 
-Run workspace-specific unit tests from the workspace package scripts. Record exact commands and output. Run affected service integration tests and browser tests separately.
+These unit tests do not require production MongoDB, Redis, SMTP, storage or MCP credentials. They do not prove that service integration, browser collaboration, compilation isolation, container image builds or migrations work end-to-end.
 
 ## Test layers
 
-1. Static: formatting, lint, type checks, docs links, YAML validation.
+1. Static: formatting, lint, type checks, docs links and YAML validation.
 2. Unit: touched packages, compiler adapters, config parsing and path validation.
 3. Service integration: CLSI API, files, artifacts, output validation, locking and cleanup.
 4. Browser: independent sessions, collaboration, permission roles and Python worker lifecycle.

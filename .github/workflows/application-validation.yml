@@ -1,0 +1,49 @@
+name: Application validation
+
+on:
+  pull_request:
+    branches: [develop, main, stable]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: application-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application-validation:
+    name: Application validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CI: "true"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up the repository Node.js version
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.18.1"
+          cache: yarn
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Verify pinned Yarn
+        run: test "$(corepack yarn --version)" = "4.18.0"
+      - name: Install locked dependencies
+        run: corepack yarn install --immutable
+      - name: Check repository formatting
+        run: corepack yarn format:monorepo-check
+      - name: Lint JavaScript and TypeScript
+        run: corepack yarn lint
+      - name: Run CLSI unit tests
+        run: corepack yarn workspace @overleaf/clsi test:unit
+      - name: Run real-time service unit tests
+        run: corepack yarn workspace @overleaf/real-time test:unit
+      - name: Run CE+ Nextcloud sync unit tests
+        run: corepack yarn workspace @overleaf/nextcloud-sync test:unit
+      - name: Run web application unit tests
+        run: corepack yarn workspace @overleaf/web test:unit
