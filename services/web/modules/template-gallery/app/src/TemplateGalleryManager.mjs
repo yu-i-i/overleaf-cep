@@ -53,13 +53,15 @@ async function createTemplateFromProject({ projectId, userId, templateSource }) 
   validateTemplateInput(templateSource)
   let template = await Template.findOne({ name: templateSource.name }).exec()
 
-  if (template && !templateSource.override) {
+  if (template) {
     const { canOverride, templateOwnerName } = await canUserOverrideTemplate(template, userId)
 
-    return {
-      conflict: true,
-      canOverride,
-      templateOwnerName
+    if (!canOverride || templateSource.override !== true) {
+      return {
+        conflict: true,
+        canOverride,
+        templateOwnerName
+      }
     }
   }
 
