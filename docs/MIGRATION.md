@@ -31,6 +31,6 @@ Do not silently rehash passwords or force resets. If the target authentication i
 
 The final synchronization requires a controlled write freeze, a fresh final backup, verified restore points, and a traffic switch only after the new instance is healthy. The current service, volumes and images remain intact through the acceptance period. Production cutover requires explicit operator approval.
 
-## Current status
+## Status
 
-No staging clone or restore proof has been completed by this project. The previously documented host-local backup has valid checksums and readable compressed streams, but is not off-host and has not passed a full restore test. Sensitive operational paths belong in the operator's private runbook.
+No migration is approved by default. Record actual backup locations, account inventories, data checksums, staging identifiers and restore results only in private operator runbooks. Public issue reports must use synthetic fixtures and aggregate, non-identifying outcomes.

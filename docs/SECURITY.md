@@ -4,14 +4,13 @@
 
 Treat project files, archives, uploaded assets, LaTeX source, build scripts and Python code as attacker-controlled. Relevant assets include sessions, other users' source files, private binaries, service credentials, host files, internal network services and the Docker control plane.
 
-## Initial findings
+## CE+ source review
 
 - CE+ documents that unsandboxed compilation has access to the application container filesystem, network and environment.
 - CE+ CLSI includes a Docker runner. It sets `NetworkDisabled`, a 1 GiB memory cap, CPU-time ulimit, `CapDrop: ALL`, `no-new-privileges` and a bundled seccomp profile. It supports an allow-list of images and runs as the configured TeX user (code default: `www-data`).
 - The runner still depends on a Docker API socket, bind mounts and host-level container creation. This is powerful host control and requires careful placement, authorization, mount validation and lifecycle control.
 - The runner does not set every desired control in its base options (for example pids and explicit Docker CPU quota). Readonly root is configurable rather than inherently mandatory.
 - The inherited template-gallery module has an open upstream report requesting a private channel for a security issue in template publishing. Do not enable template publishing until the maintainer has privately disclosed and fixed the issue.
-- Runtime review identified a root application container and no explicit app-level CPU/memory limits. Cookie, registration, network exposure and database binding require context-specific validation.
 
 ## Target compile boundary
 

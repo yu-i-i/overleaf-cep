@@ -18,6 +18,8 @@ Configuration must be explicit, environment-specific and secret-free in the repo
 
 Selection must resolve to an administrator-managed immutable image reference. A project may choose only from the configured allow-list. Keep one stable default and test each image with representative project fixtures. Do not pull images per build.
 
-## Known configuration review items
+## Deployment review checklist
 
-The initial source/operations review found inherited settings and runtime defaults that require operator review before staging: root application container user, lack of explicit CPU/memory limits, disabled secure-cookie flag in the observed settings, public-access and email-confirmation flags, and MongoDB authorization/bind behavior. These are findings to validate in the exact runtime and network context, not instructions to change live settings blindly.
+For every environment, verify container users and daemon privilege drops; read-only filesystem feasibility; CPU, memory, swap and PID controls; Linux capabilities; seccomp/AppArmor policy; container port publication; reverse-proxy trust boundaries; cookie flags; public registration; MongoDB/Redis authentication and network reachability; SMTP behavior; session/signing key handling; image digests; and backup/restore procedures.
+
+Record environment-specific observations only in private operational notes. Do not publish production network maps, internal addresses, service names, user inventories, configuration dumps or security exceptions in this repository.

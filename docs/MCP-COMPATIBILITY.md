@@ -22,4 +22,4 @@ Never test writes or compilation against a real user's project. Use a disposable
 
 ## Status
 
-The live bridge was observed healthy during the initial infrastructure inspection. The Overleaf MCP authentication call and one account's project listing succeeded. The full two-account read/write/compile/history acceptance suite has not been run. No MCP credentials or identity records were changed.
+The current deployment's MCP endpoints, credential bindings, identity mapping and test outcomes are private operational information. Record real acceptance results in the private service log. This public guide defines the compatibility tests only; it does not claim that the full suite has passed.

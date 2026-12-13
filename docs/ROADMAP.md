@@ -3,8 +3,7 @@
 Status is deliberately conservative; an item is complete only after evidence exists.
 
 ## Phase A — Discovery
-- [x] Inspect live service and connected documentation.
-- [x] Confirm user/project aggregate counts and image/engine baseline.
+- [x] Complete initial source and architecture review.
 - [x] Review CE+ branch/tag and selected sandbox/Python/Nextcloud code.
 - [ ] Complete external backup and restore assessment.
 - [ ] Review reverse-proxy, database network and firewall exposure.
