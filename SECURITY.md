@@ -1,27 +1,17 @@
 # Security policy
 
-## Scope and status
+## Reporting
 
-This is an early-stage fork. No Estcool9 release has completed a security audit or production acceptance. The inherited CE+ code has not been independently certified by this project.
+Do not report vulnerabilities in public issues. Contact the repository maintainer privately through the GitHub profile contact options and include a reproducible description, affected revision, impact and safe reproduction steps. Do not include real user data, credentials or production secrets.
 
-## Reporting a vulnerability
+## Scope
 
-Please do not publish exploit details, credentials, personal data or a weaponized proof of concept in a public issue or pull request. Use GitHub's **Report a vulnerability** workflow if it is enabled for this repository. If it is unavailable, contact the repository owner privately through GitHub profile contact channels and ask for a secure reporting route. Do not send secrets or production data.
+Security-sensitive areas include authentication and session handling, per-user identity, MongoDB access controls, project/collaborator authorization, compilation workers and sandboxing, MCP integrations, Git/GitHub credentials, SMTP, Nextcloud tokens, dependency supply chain and CI workflows.
 
-A report should include affected commit/tag, impact, preconditions, safe reproduction steps, expected vs actual behavior, and a suggested mitigation. Coordinate disclosure with maintainers.
+## Response
 
-## Maintainer response
+The maintainer will acknowledge reports as soon as practical, assess severity and affected revisions, coordinate a fix and disclosure, and publish remediation notes when safe. No formal response-time SLA is promised until maintainer coverage is established.
 
-Maintainers should acknowledge a private report, reproduce it on an isolated test system, assign severity and affected versions, prepare a minimal fix, add regression tests, review dependencies and release a security advisory when appropriate. Keep affected users informed without exposing exploit details prematurely.
+## Operational safety
 
-## Security expectations
-
-- Treat LaTeX and uploaded project files as untrusted input.
-- Do not give the web process direct unrestricted host control through the Docker socket.
-- Use isolated compile and Python workers with non-root identities, resource quotas and deny-by-default network policy.
-- Keep user project content, secrets and authentication material out of logs.
-- Test authorization, path traversal, archive extraction, upload handling, CSRF, XSS and cross-user isolation.
-- Scan dependencies and container images, generate an SBOM, and manually review findings.
-- A zero-finding scanner report is not proof of security.
-
-See [docs/SECURITY.md](docs/SECURITY.md).
+Do not submit secrets or production data. CI and upstream synchronization must use least-privilege tokens, must not deploy, and must not access production systems. Treat upstream code and dependency changes as untrusted until reviewed.

@@ -1,0 +1,68 @@
+name: Check official Overleaf upstream
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: upstream-official
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development baseline
+        uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+      - name: Fetch official source
+        run: |
+          git remote add upstream-official https://github.com/overleaf/overleaf.git
+          git fetch --no-tags upstream-official main
+      - name: Compare and report
+        id: compare
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$(git rev-parse HEAD)"
+          upstream="$(git rev-parse upstream-official/main)"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          if git merge-base "$base" "$upstream" >/dev/null 2>&1; then
+            ahead="$(git rev-list --count "$base..$upstream")"
+            behind="$(git rev-list --count "$upstream..$base")"
+            printf '## Official Overleaf upstream check\n\n- Local develop: `%s`\n- Official main: `%s`\n- Upstream-only commits: %s\n- Local-only commits: %s\n\n' "$base" "$upstream" "$ahead" "$behind" > report.md
+            git log --oneline --decorate "$base..$upstream" >> report.md || true
+            git diff --stat "$base...$upstream" >> report.md || true
+            if [ "$ahead" -gt 0 ]; then echo "updates=true" >> "$GITHUB_OUTPUT"; else echo "updates=false" >> "$GITHUB_OUTPUT"; fi
+          else
+            echo "## Official Overleaf upstream check\n\nNo merge base was found. Manual ancestry investigation is required.\n\n- Local develop: `$base`\n- Official main: `$upstream`" > report.md
+            echo "updates=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-upstream-report
+          path: report.md
+      - name: Open or update synchronization PR
+        if: steps.compare.outputs.updates == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ steps.compare.outputs.base }}
+          UPSTREAM_SHA: ${{ steps.compare.outputs.upstream }}
+        run: |
+          set -euo pipefail
+          branch="sync/upstream-official-${UPSTREAM_SHA:0:12}"
+          title="Review official Overleaf updates through ${UPSTREAM_SHA:0:12}"
+          body="$(cat report.md)
+          
+          This is a review-only synchronization proposal. No upstream code is merged automatically. Review architecture compatibility, inherited CE+ overlap, security advisories, tests and staging before integration."
+          gh pr create --repo "$GITHUB_REPOSITORY" --base develop --head "$branch" --title "$title" --body "$body" 2>/dev/null || gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open

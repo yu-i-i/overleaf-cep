@@ -1,19 +1,19 @@
 # Code of Conduct
 
-## Our pledge
+## Our commitment
 
-We are committed to making participation in this project a welcoming, respectful and harassment-free experience for everyone, regardless of experience, identity, background or level of contribution.
+We aim to provide a welcoming, respectful and harassment-free environment for everyone contributing to this project.
 
 ## Expected behavior
 
-Be considerate, constructive and respectful. Focus criticism on technical ideas and evidence. Accept responsibility for mistakes, assume good intent where reasonable, and prioritize the safety and privacy of users.
+Be considerate, constructive and respectful. Focus criticism on technical ideas and behavior, assume good faith while addressing impact, respect differing experience levels, and accept responsibility for mistakes.
 
 ## Unacceptable behavior
 
-Harassment, discrimination, intimidation, threats, personal attacks, doxxing, unwanted sexual attention, and publishing another person's private information are not acceptable. Do not share private project data, credentials, cookies or unpublished vulnerabilities.
+Harassment, discrimination, intimidation, personal attacks, doxxing, unwanted sexual attention, and publishing private information without consent are not acceptable.
 
 ## Enforcement
 
-Project maintainers may edit or remove violating content, close discussions, or restrict participation. Reports should be sent privately to the repository maintainers through GitHub. Do not include secrets or sensitive user data in a public issue.
+Report incidents privately to the repository maintainer through the GitHub profile contact options. The maintainer will review reports, protect confidentiality where possible, and take proportionate action, including content removal or exclusion from project spaces.
 
-This project follows the spirit of the Contributor Covenant. See https://www.contributor-covenant.org/version/2/1/code_of_conduct/.
+This policy applies to project issues, pull requests, discussions and other project-maintained spaces.

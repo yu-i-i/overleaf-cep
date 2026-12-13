@@ -1,27 +1,24 @@
 # Contributing
 
-Thank you for helping improve Estcool9 Overleaf CE.
+Thank you for helping maintain Overleaf CE+ with Estcool9.
 
-## Before opening a change
+## Before opening a pull request
 
-- Read [AGENTS.md](AGENTS.md), [docs/START-HERE.md](docs/START-HERE.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
-- Check whether behavior is inherited from Overleaf or CE+ before modifying it.
-- Keep patches small and isolated. Prefer adapters and optional services over core rewrites.
-- Preserve upstream license headers, notices and `CREDITS.md`.
-- Never include real user projects, database dumps, private logs, emails, internal hostnames, secrets, cookies or production configuration.
+- Open or link an issue for non-trivial work.
+- Keep changes focused and explain user-visible and operational impact.
+- Identify whether the change is inherited from official Overleaf, CE+, or original Estcool9 work.
+- Include tests and documentation; report tests not run.
+- Preserve authentication, user/project identifiers, project files, collaborators, compilation and MCP compatibility.
+- Never include secrets, private user/project data, database dumps, cookies or production configuration.
 
-## Required change description
+## Upstream-derived changes
 
-Every pull request should state: reason; affected paths; upstream files changed; expected behavior; tests run (with exact commands); security impact; known limitations; rollback; and whether a database or configuration migration is involved.
+Use separate source-specific branches and PRs for official Overleaf and CE+. Include exact source commit ranges, overlap analysis, conflict decisions, security implications and test evidence. Never push to upstream repositories.
 
-## Tests
+## Validation
 
-Run formatting and lint checks plus relevant workspace unit tests. Changes to compilation, authentication, project storage, permissions, browser code execution or MCP boundaries need negative and integration tests. A passing Docker build alone is insufficient.
+Run relevant tests and documentation checks. Build and staging validation must use isolated infrastructure and synthetic data. Do not test against production resources.
 
-## Compatibility
+## Licensing
 
-Preserve the default Overleaf workflow. New features should be optional and disableable. Compiler and integration defaults must not change without a migration plan and operator approval.
-
-## Review
-
-Security-sensitive changes require maintainer review. Do not publish exploit details for an unpatched vulnerability; follow [SECURITY.md](SECURITY.md).
+The project remains under AGPL-3.0. Preserve all upstream copyright notices, attribution files and third-party license obligations.

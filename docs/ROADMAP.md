@@ -1,47 +1,33 @@
 # Roadmap
 
-Status is deliberately conservative; an item is complete only after evidence exists.
+This roadmap describes engineering priorities, not delivery promises.
 
-## Phase A — Discovery
-- [x] Complete initial source and architecture review.
-- [x] Review CE+ branch/tag and selected sandbox/Python/Nextcloud code.
-- [ ] Complete external backup and restore assessment.
-- [ ] Review reverse-proxy, database network and firewall exposure.
+## P0 — Governance and reproducibility
 
-## Phase B — Repository foundation
-- [x] Create genuine CE+ fork.
-- [x] Create `upstream-tracking`, `develop`, `stable`.
-- [x] Add architecture, security, migration and maintainer documentation.
-- [ ] Enable private vulnerability reporting and branch protections.
-- [ ] Add complete CI, SBOM and release workflows.
+- [x] Document the two-source upstream policy.
+- [ ] Verify repository detachment eligibility and preserve GitHub metadata.
+- [ ] Establish required branch rules and reliable CI status checks.
+- [ ] Validate scheduled upstream reporting and PR branch creation.
+- [ ] Capture complete branch/tag/history inventory as an archival artifact.
 
-## Phase C — Selective feature review
-- [ ] Review CE+ feature security and licensing.
-- [ ] Resolve the template-gallery security report before considering it.
-- [ ] Confirm Nextcloud grant-server validation and conflict behavior.
-- [ ] Retain only required user-facing modules; exclude AI collaboration extras.
+## P1 — Compatibility and validation
 
-## Phase D — Compiler platform
-- [ ] Implement restricted compile broker/worker without exposing an unrestricted socket to the web app.
-- [ ] Add pinned TeX Live image catalogue and project allow-list.
-- [ ] Preserve latexmk default; integrate TeXres behind per-project opt-in and fail-safe fallback.
-- [ ] Complete compiler, concurrency and adversarial isolation matrix.
+- [ ] Establish reproducible build instructions and isolated build CI.
+- [ ] Add regression coverage for multi-user authentication and per-user identity.
+- [ ] Test MongoDB user/project references, existing files, history and permissions.
+- [ ] Validate compile jobs, sandbox boundaries and cleanup.
+- [ ] Test MCP compatibility for multiple connected users.
+- [ ] Validate optional SMTP, Nextcloud and Git/GitHub integrations.
 
-## Phase E — Optional integrations
-- [ ] Evaluate browser Pyodide limits and define whether a server Python worker is justified.
-- [ ] Add optional Nextcloud import/export with safe conflict handling.
-- [ ] Validate private GitHub backup and restoration.
-- [ ] Preserve MCP bridge and complete two-user acceptance tests.
+## P2 — Controlled upstream maintenance
 
-## Phase F — Staging migration
-- [ ] Create encrypted off-host backup.
-- [ ] Restore into isolated staging and verify every account/project/hash.
-- [ ] Verify existing passwords and MCP mappings.
-- [ ] Test rollback.
+- [ ] Review official Overleaf security fixes and important core changes weekly.
+- [ ] Review CE+ features, dependency updates, Docker and deployment changes weekly.
+- [ ] Record inherited overlap, conflicts and rejected changes in separate PRs.
+- [ ] Publish releases only after test and isolated staging gates pass.
 
-## Phase G — Release and deployment
-- [ ] Security audit and SBOM.
-- [ ] Candidate release with pinned digests.
-- [ ] Production readiness report.
-- [ ] Explicit operator approval for traffic cutover.
-- [ ] Post-cutover monitoring while preserving rollback artifacts.
+## P3 — Release maturity
+
+- [ ] Define supported deployment matrix and upgrade/rollback guarantees.
+- [ ] Publish signed release artifacts and provenance.
+- [ ] Establish maintainer/reviewer coverage and vulnerability response SLAs.

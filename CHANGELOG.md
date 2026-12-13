@@ -1,18 +1,13 @@
 # Changelog
 
-All notable Estcool9-specific changes will be recorded here. Inherited Overleaf and CE+ history remains available in the upstream commit graph and `CREDITS.md`.
+All notable Estcool9-maintained changes are documented here. Upstream changes must identify their source and exact commit range. This project follows a human-reviewed release process.
 
-## Unreleased — 2026-12-13
+## Unreleased
 
-### Added
-- Created the Estcool9 fork of CE+ while preserving the GitHub fork relationship.
-- Added `upstream-tracking`, `develop` and `stable` branches.
-- Added project governance, architecture, security, migration, compiler, integration and maintainer documentation.
-- Recorded the initial source review and production-readiness gates.
+- Establish independent governance and release documentation.
+- Add separate scheduled comparison workflows for official Overleaf and CE+.
+- Document source-specific synchronization review and production safety boundaries.
 
-### Not implemented
-- No Estcool9-specific application code changes.
-- No production image, release tag or deployment.
-- No TeXres integration, custom compile broker or server-side Python worker.
-- No MCP, Nextcloud or GitHub credential changes.
-- No production database or storage migration.
+## Version history
+
+Existing upstream tags are retained for provenance. They are not, by themselves, Estcool9 release declarations. See Git tags and upstream attribution for source history.
