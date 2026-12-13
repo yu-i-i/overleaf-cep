@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a reproducible defect in Estcool9-specific behavior.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include real user data, email addresses, project names, cookies, tokens, internal hostnames or private IP addresses."
+  - type: input
+    id: version
+    attributes:
+      label: Estcool9 version or commit
+      description: Include the exact tag or commit SHA.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Sanitized environment
+      description: OS, architecture, Docker version and relevant image digests. Remove private infrastructure details.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Logs and tests
+      description: Redact secrets and personal data. Attach only synthetic fixtures.

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability reporting
+    url: https://github.com/Estcool9/overleaf-cep/security/advisories/new
+    about: Do not post exploit details, credentials, project data or private infrastructure in public issues. If private reporting is unavailable, contact maintainers privately through GitHub.
+  - name: Usage and troubleshooting
+    url: https://github.com/Estcool9/overleaf-cep/discussions
+    about: Ask general usage questions without sharing private documents or secrets.
