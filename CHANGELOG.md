@@ -5,6 +5,7 @@ All notable Estcool9-specific changes will be recorded here. Inherited Overleaf 
 ## Unreleased — 2026-12-13
 
 ### Added
+- Added pull-request CI for the pinned Node.js/Yarn toolchain, monorepo formatting, linting and workspace unit tests explicitly marked for CI.
 - Created the Estcool9 fork of CE+ while preserving the GitHub fork relationship.
 - Added `upstream-tracking`, `develop` and `stable` branches.
 - Added project governance, architecture, security, migration, compiler, integration and maintainer documentation.
