@@ -7,15 +7,16 @@ Status is deliberately conservative; an item is complete only after evidence exi
 - The public repository is a genuine CE+ fork; the Estcool9 documentation is on \`develop\`.
 - The documentation workflow passes, but the repository still has no application build, lint or service-integration pipeline.
 - The production service remains unchanged; no Estcool9 image, release or production cutover exists.
-- A private, read-only MCP inventory now finds four per-user Overleaf shadow identities; all four corresponding IDs exist in the live Overleaf user collection. This is an inventory only, not a successful per-user MCP acceptance test.
+- A private, read-only MCP inventory finds four per-user Overleaf shadow identities. All four IDs exist in MongoDB and have one matching encrypted Overleaf credential binding. OAuth/client associations are fingerprinted privately. This is an inventory only, not a successful per-user MCP acceptance test.
 - The live SMTP configuration points to the existing Stalwart SMTP service over implicit TLS; the certificate/TLS handshake succeeds. No message was sent during this inspection.
 - No encrypted off-host Overleaf backup or full restore proof exists. The configured remote backup target still needs privacy/key-recovery review.
 
 ## Phase A — migration and integration safety
 - [x] Reconcile repository, branch and CI state.
-- [x] Capture a redacted MCP identity/client-association fingerprint and cross-check linked user IDs against MongoDB.
-- [ ] Verify each existing MCP identity has its intended encrypted session binding without exposing/decrypting credentials.
-- [ ] Test every linked MCP user on isolated staging: auth, list, file read/write, compile, logs, PDF and history.
+- [x] Capture a redacted MCP identity/client-association and encrypted-binding manifest design with unit tests.
+- [x] Cross-check every currently linked Overleaf shadow ID against MongoDB and binding metadata (read-only).
+- [ ] Capture the baseline MCP manifest privately with the new helper and protect its recovery.
+- [ ] Test every existing MCP identity on isolated staging: auth, list, file read/write, compile, logs, PDF and history.
 - [ ] Verify OAuth client/resource continuity across supported clients.
 - [ ] Inventory SMTP provider/sender/DNS settings and verify staging delivery to a mail sink.
 - [ ] Establish an encrypted off-host backup destination with recoverable key custody.

@@ -10,12 +10,22 @@ The user-facing contract must remain: each MCP runtime acts as exactly one mappe
 
 Before any staging restore, migration or cutover, capture a private identity manifest from the MCPHub settings, encrypted credential-binding store and a MongoDB user-ID-only export. The helper at \`tools/mcp_identity_audit.py\`:
 
-- Counts Overleaf shadow identities and confirms that each corresponding ID exists in the Overleaf user collection.
-- Fingerprints the identity set, OAuth client IDs, token-to-user/client/scope associations and encrypted credential-binding file.
+- Counts Overleaf shadow identities and confirms that each corresponding MongoDB user ID exists.
+- Confirms that each Overleaf shadow identity has exactly one matching encrypted credential-binding record for the Overleaf server.
+- Fingerprints the identity set, per-identity encrypted credential payloads, OAuth client/token/scope associations and entire encrypted credential-binding store.
 - Never emits usernames, MongoDB IDs, OAuth client IDs, tokens, cookies or credential bytes.
-- Writes manifests with mode 0600. Store them outside the Git repository and compare the pre-upgrade and restored-staging manifests.
+- Writes manifests atomically with mode 0600. Store manifests outside the Git repository and compare the pre-upgrade and restored-staging manifests.
 
-Example (replace placeholders with protected local paths; never paste real paths or manifest contents into an issue):
+Export only MongoDB user IDs in a protected temporary directory. Example for the Mongo shell on the database host (adapt the authentication mechanism to the deployment; do not export any other user fields):
+
+\`\`\`bash
+mongosh --quiet sharelatex --eval \\
+  'db.users.find({}, {_id: 1}).forEach(x => print(x._id.toString()))' \\
+  > /secure-path/overleaf-user-ids.txt
+chmod 600 /secure-path/overleaf-user-ids.txt
+\`\`\`
+
+Capture and compare:
 
 \`\`\`bash
 python3 tools/mcp_identity_audit.py capture \\
@@ -30,7 +40,7 @@ python3 tools/mcp_identity_audit.py compare \\
   --after /secure-backup/mcp-after.private.json
 \`\`\`
 
-A passing fingerprint comparison is necessary but not sufficient: run the per-user authenticated acceptance tests below. Token association counts can change when a provider legitimately refreshes a session; any difference must be explained and revalidated, not silently waived.
+A passing fingerprint comparison is necessary but not sufficient: run the per-user authenticated acceptance tests below. Token association or ciphertext changes must be explained and revalidated, not silently waived.
 
 ## Acceptance tests
 

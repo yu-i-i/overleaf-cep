@@ -4,7 +4,9 @@
 The input settings and encrypted credential-binding files may contain secrets.
 This tool reads them only to calculate counts and fingerprints; it never emits
 usernames, MongoDB IDs, OAuth client IDs, tokens, cookies, or credential bytes.
-Keep manifest outputs outside the Git repository with mode 0600.
+
+Run it on a trusted host. Manifest outputs must stay outside the Git repository
+with mode 0600. The MongoDB input is a user-ID-only export.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 OVERLEAF_USERNAME = re.compile(r"^ol_([0-9a-fA-F]{24})$")
 MONGO_OBJECT_ID = re.compile(r"^[0-9a-fA-F]{24}$")
 
@@ -38,7 +40,12 @@ INVARIANT_FIELDS = (
     "overleaf_oauth_client_ids_sha256",
     "overleaf_oauth_token_count",
     "overleaf_oauth_associations_sha256",
+    "overleaf_credential_binding_record_count",
+    "overleaf_credential_bound_identity_count",
+    "overleaf_credential_binding_missing_count",
+    "overleaf_credential_bindings_sha256",
     "credential_binding_store_sha256",
+    "per_identity_fingerprints",
 )
 
 
@@ -55,16 +62,15 @@ def stable_set_hash(values: set[str] | list[str]) -> str:
     return sha256("\n".join(normalized).encode("utf-8"))
 
 
-def read_json(path: Path, label: str) -> dict[str, Any]:
+def read_json(path: Path, label: str) -> Any:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8"))
     except OSError as exc:
-        raise AuditError(f"Cannot read {label} input ({exc.__class__.__name__}).") from exc
+        raise AuditError(
+            f"Cannot read {label} input ({exc.__class__.__name__})."
+        ) from exc
     except json.JSONDecodeError as exc:
         raise AuditError(f"{label} input is not valid JSON.") from exc
-    if not isinstance(value, dict):
-        raise AuditError(f"{label} input must be a JSON object.")
-    return value
 
 
 def read_mongo_user_ids(path: Path) -> set[str]:
@@ -99,6 +105,26 @@ def _require_list(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
     return value
 
 
+def _read_binding_records(path: Path) -> tuple[list[dict[str, Any]], bytes]:
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise AuditError(
+            f"Cannot read encrypted credential-binding store ({exc.__class__.__name__})."
+        ) from exc
+    if not raw:
+        raise AuditError("Encrypted credential-binding store is empty.")
+    try:
+        records = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise AuditError("Encrypted credential-binding store is not valid JSON.") from exc
+    if not isinstance(records, list) or not all(
+        isinstance(item, dict) for item in records
+    ):
+        raise AuditError("Credential-binding store must be a JSON list of objects.")
+    return records, raw
+
+
 def build_manifest(
     settings_path: Path,
     bindings_path: Path,
@@ -106,6 +132,9 @@ def build_manifest(
     label: str,
 ) -> dict[str, Any]:
     settings = read_json(settings_path, "MCPHub settings")
+    if not isinstance(settings, dict):
+        raise AuditError("MCPHub settings input must be a JSON object.")
+
     hub_users = _require_list(settings, "users")
     oauth_tokens = _require_list(settings, "oauthTokens")
     oauth_clients = _require_list(settings, "oauthClients")
@@ -131,30 +160,44 @@ def build_manifest(
     linked_ids_found = len(shadow_ids & mongo_ids)
     linked_ids_missing = len(shadow_ids - mongo_ids)
 
-    token_associations: list[tuple[str, str, str]] = []
+    tokens_by_username: dict[str, list[tuple[str, str]]] = {
+        username: [] for username in shadow_usernames
+    }
     client_ids_from_tokens: set[str] = set()
+    token_associations: list[tuple[str, str, str]] = []
+
     for token in oauth_tokens:
         username = token.get("username")
-        if not isinstance(username, str) or username.lower() not in shadow_usernames:
+        if not isinstance(username, str):
             continue
+        username = username.lower()
+        if username not in shadow_usernames:
+            continue
+
         client_id = token.get("clientId")
         scope = token.get("scope")
-        if not isinstance(client_id, str) or not client_id:
+        if not isinstance(client_id, str):
             client_id = ""
         if not isinstance(scope, str):
             scope = ""
+        normalized_scope = " ".join(scope.split())
+
+        tokens_by_username[username].append((client_id, normalized_scope))
         if client_id:
             client_ids_from_tokens.add(client_id)
+
         token_associations.append(
             (
-                sha256(username.lower().encode("utf-8")),
+                sha256(username.encode("utf-8")),
                 sha256(client_id.encode("utf-8")),
-                sha256(" ".join(scope.split()).encode("utf-8")),
+                sha256(normalized_scope.encode("utf-8")),
             )
         )
 
-    # Some MCPHub versions also mark OAuth clients with an owner. Include
-    # those associated clients even when no token currently exists for them.
+    # Include explicitly owned OAuth clients, even if they have no current token.
+    clients_by_username: dict[str, set[str]] = {
+        username: set() for username in shadow_usernames
+    }
     for client in oauth_clients:
         owner = client.get("owner")
         client_id = client.get("clientId")
@@ -165,15 +208,73 @@ def build_manifest(
             and client_id
         ):
             client_ids_from_tokens.add(client_id)
+            clients_by_username[owner.lower()].add(client_id)
 
-    try:
-        binding_bytes = bindings_path.read_bytes()
-    except OSError as exc:
-        raise AuditError(
-            f"Cannot read encrypted credential-binding store ({exc.__class__.__name__})."
-        ) from exc
-    if not binding_bytes:
-        raise AuditError("Encrypted credential-binding store is empty.")
+    binding_records, binding_bytes = _read_binding_records(bindings_path)
+    overleaf_binding_by_username: dict[str, str] = {}
+    overleaf_binding_record_count = 0
+
+    for record in binding_records:
+        server_name = record.get("serverName")
+        username = record.get("username")
+        ciphertext = record.get("encryptedValues")
+        if server_name != "overleaf" or not isinstance(username, str):
+            continue
+        username = username.lower()
+        if username not in shadow_usernames:
+            continue
+        if not isinstance(ciphertext, str) or not ciphertext:
+            raise AuditError(
+                "An Overleaf credential binding has no encrypted payload."
+            )
+        if username in overleaf_binding_by_username:
+            raise AuditError("Duplicate Overleaf credential binding for one identity.")
+        overleaf_binding_record_count += 1
+        overleaf_binding_by_username[username] = sha256(
+            ciphertext.encode("utf-8")
+        )
+
+    per_identity: list[dict[str, Any]] = []
+    binding_fingerprints: list[tuple[str, str]] = []
+    for normalized_id in sorted(shadow_ids):
+        username = "ol_" + normalized_id
+        identity_fingerprint = sha256(username.encode("utf-8"))
+        binding_fingerprint = overleaf_binding_by_username.get(username, "")
+        user_tokens = tokens_by_username[username]
+        token_client_ids = {
+            client_id for client_id, _ in user_tokens if client_id
+        } | clients_by_username[username]
+        scopes = sorted(
+            {
+                sha256(scope.encode("utf-8"))
+                for _, scope in user_tokens
+            }
+        )
+
+        per_identity.append(
+            {
+                "identity_sha256": identity_fingerprint,
+                "mongo_id_sha256": sha256(normalized_id.encode("utf-8")),
+                "mongo_user_exists": normalized_id in mongo_ids,
+                "has_encrypted_overleaf_binding": bool(binding_fingerprint),
+                "credential_ciphertext_sha256": binding_fingerprint or None,
+                "oauth_token_count": len(user_tokens),
+                "oauth_client_id_count": len(token_client_ids),
+                "oauth_client_id_set_sha256": stable_set_hash(
+                    {
+                        sha256(value.encode("utf-8"))
+                        for value in token_client_ids
+                    }
+                ),
+                "oauth_scope_set_sha256": sha256(
+                    "\n".join(scopes).encode("utf-8")
+                ),
+            }
+        )
+        if binding_fingerprint:
+            binding_fingerprints.append(
+                (identity_fingerprint, binding_fingerprint)
+            )
 
     servers = settings.get("mcpServers")
     if not isinstance(servers, dict):
@@ -184,6 +285,9 @@ def build_manifest(
 
     association_payload = "\n".join(
         "|".join(item) for item in sorted(token_associations)
+    ).encode("utf-8")
+    binding_payload = "\n".join(
+        "|".join(item) for item in sorted(binding_fingerprints)
     ).encode("utf-8")
 
     return {
@@ -206,12 +310,21 @@ def build_manifest(
         ),
         "overleaf_oauth_client_id_count": len(client_ids_from_tokens),
         "overleaf_oauth_client_ids_sha256": stable_set_hash(
-            {sha256(value.encode("utf-8")) for value in client_ids_from_tokens}
+            {
+                sha256(value.encode("utf-8"))
+                for value in client_ids_from_tokens
+            }
         ),
         "overleaf_oauth_token_count": len(token_associations),
         "overleaf_oauth_associations_sha256": sha256(association_payload),
-        "credential_binding_store_bytes": len(binding_bytes),
+        "overleaf_credential_binding_record_count": overleaf_binding_record_count,
+        "overleaf_credential_bound_identity_count": len(overleaf_binding_by_username),
+        "overleaf_credential_binding_missing_count": len(shadow_ids)
+        - len(overleaf_binding_by_username),
+        "overleaf_credential_bindings_sha256": sha256(binding_payload),
         "credential_binding_store_sha256": sha256(binding_bytes),
+        "credential_binding_store_bytes": len(binding_bytes),
+        "per_identity_fingerprints": per_identity,
     }
 
 
@@ -242,9 +355,9 @@ def write_private_manifest(manifest: dict[str, Any], path: Path, overwrite: bool
 def compare_manifests(before_path: Path, after_path: Path) -> dict[str, Any]:
     before = read_json(before_path, "Before manifest")
     after = read_json(after_path, "After manifest")
-    if before.get("schema_version") != SCHEMA_VERSION:
+    if not isinstance(before, dict) or before.get("schema_version") != SCHEMA_VERSION:
         raise AuditError("Before manifest uses an unsupported schema version.")
-    if after.get("schema_version") != SCHEMA_VERSION:
+    if not isinstance(after, dict) or after.get("schema_version") != SCHEMA_VERSION:
         raise AuditError("After manifest uses an unsupported schema version.")
 
     mismatches: list[str] = []
@@ -259,6 +372,12 @@ def compare_manifests(before_path: Path, after_path: Path) -> dict[str, Any]:
             mismatches.append("linked_ids_missing:nonzero")
     if after.get("linked_ids_found") != after.get("overleaf_shadow_user_count"):
         mismatches.append("linked_ids_found:incomplete")
+    if after.get("overleaf_credential_binding_missing_count") != 0:
+        mismatches.append("overleaf_credential_binding_missing_count:nonzero")
+    if after.get("overleaf_credential_bound_identity_count") != after.get(
+        "overleaf_shadow_user_count"
+    ):
+        mismatches.append("overleaf_credential_bound_identity_count:incomplete")
     if after.get("overleaf_server_enabled") is not True:
         mismatches.append("overleaf_server_enabled:false")
 
@@ -270,9 +389,10 @@ def compare_manifests(before_path: Path, after_path: Path) -> dict[str, Any]:
         "invariants_checked": len(INVARIANT_FIELDS),
         "mismatches": sorted(set(mismatches)),
         "note": (
-            "PASS means the recorded identity, client-association and encrypted "
-            "binding fingerprints match. It does not prove that every MCP tool "
-            "or client can authenticate; perform the per-user acceptance tests."
+            "PASS means the recorded per-identity, MongoDB membership, OAuth "
+            "association and encrypted credential-binding fingerprints match. "
+            "It does not prove that every MCP tool or client can authenticate; "
+            "perform the per-user acceptance tests."
         ),
     }
 
@@ -319,7 +439,12 @@ def main(argv: list[str] | None = None) -> int:
                         ],
                         "linked_ids_found": manifest["linked_ids_found"],
                         "linked_ids_missing": manifest["linked_ids_missing"],
-                        "credential_binding_fingerprint_present": True,
+                        "overleaf_credential_bound_identity_count": manifest[
+                            "overleaf_credential_bound_identity_count"
+                        ],
+                        "overleaf_credential_binding_missing_count": manifest[
+                            "overleaf_credential_binding_missing_count"
+                        ],
                         "raw_identities_or_tokens_emitted": False,
                     },
                     sort_keys=True,

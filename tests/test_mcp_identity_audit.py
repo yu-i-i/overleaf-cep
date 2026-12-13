@@ -16,7 +16,7 @@ class McpIdentityAuditTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.settings_path = self.root / "settings.json"
-        self.bindings_path = self.root / "bindings.enc"
+        self.bindings_path = self.root / "bindings.enc.json"
         self.mongo_ids_path = self.root / "mongo-user-ids.txt"
         self.before_path = self.root / "before.private.json"
         self.after_path = self.root / "after.private.json"
@@ -56,8 +56,30 @@ class McpIdentityAuditTests(unittest.TestCase):
             ],
             "mcpServers": {"overleaf": {"enabled": True, "type": "stdio"}},
         }
+        bindings = [
+            {
+                "serverName": "overleaf",
+                "username": "ol_" + self.id_a,
+                "encryptedValues": "ciphertext-a",
+            },
+            {
+                "serverName": "overleaf",
+                "username": "ol_" + self.id_b,
+                "encryptedValues": "ciphertext-b",
+            },
+            {
+                "serverName": "overleaf",
+                "username": "legacy-admin",
+                "encryptedValues": "ciphertext-legacy",
+            },
+            {
+                "serverName": "laposte",
+                "username": "some-user",
+                "encryptedValues": "ciphertext-other",
+            },
+        ]
         self.settings_path.write_text(json.dumps(settings), encoding="utf-8")
-        self.bindings_path.write_bytes(b"opaque-encrypted-credential-binding-data")
+        self.bindings_path.write_text(json.dumps(bindings), encoding="utf-8")
         self.mongo_ids_path.write_text(
             self.id_a + "\n" + self.id_b + "\n" + "c" * 24 + "\n",
             encoding="utf-8",
@@ -85,7 +107,17 @@ class McpIdentityAuditTests(unittest.TestCase):
         self.assertEqual(result["overleaf_oauth_client_id_count"], 2)
         self.assertTrue(result["overleaf_server_enabled"])
 
-    def test_manifest_contains_no_usernames_ids_or_tokens(self):
+    def test_each_overleaf_identity_has_matching_encrypted_binding(self):
+        result = self.capture("before")
+        self.assertEqual(result["overleaf_credential_binding_record_count"], 2)
+        self.assertEqual(result["overleaf_credential_bound_identity_count"], 2)
+        self.assertEqual(result["overleaf_credential_binding_missing_count"], 0)
+        self.assertEqual(len(result["per_identity_fingerprints"]), 2)
+        self.assertTrue(
+            all(x["has_encrypted_overleaf_binding"] for x in result["per_identity_fingerprints"])
+        )
+
+    def test_manifest_contains_no_usernames_ids_clients_or_tokens(self):
         result = self.capture("before")
         serialized = json.dumps(result)
         for value in (
@@ -94,6 +126,7 @@ class McpIdentityAuditTests(unittest.TestCase):
             self.id_a,
             self.id_b,
             "client-a",
+            "ciphertext-a",
             "token-secret-a",
             "do-not-export",
         ):
@@ -112,15 +145,17 @@ class McpIdentityAuditTests(unittest.TestCase):
         self.assertEqual(result["result"], "PASS")
         self.assertEqual(result["mismatches"], [])
 
-    def test_changed_binding_store_fails(self):
+    def test_changed_binding_ciphertext_fails(self):
         before = self.capture("before")
         write_private_manifest(before, self.before_path, False)
-        self.bindings_path.write_bytes(b"different-encrypted-binding-data")
+        bindings = json.loads(self.bindings_path.read_text(encoding="utf-8"))
+        bindings[0]["encryptedValues"] = "changed-ciphertext"
+        self.bindings_path.write_text(json.dumps(bindings), encoding="utf-8")
         after = self.capture("after")
         write_private_manifest(after, self.after_path, False)
         result = compare_manifests(self.before_path, self.after_path)
         self.assertEqual(result["result"], "FAIL")
-        self.assertIn("credential_binding_store_sha256", result["mismatches"])
+        self.assertIn("per_identity_fingerprints", result["mismatches"])
 
     def test_missing_mongo_identity_fails(self):
         before = self.capture("before")
@@ -132,6 +167,19 @@ class McpIdentityAuditTests(unittest.TestCase):
         self.assertEqual(result["result"], "FAIL")
         self.assertIn("linked_ids_missing", result["mismatches"])
 
+    def test_missing_credential_binding_fails(self):
+        before = self.capture("before")
+        write_private_manifest(before, self.before_path, False)
+        bindings = json.loads(self.bindings_path.read_text(encoding="utf-8"))
+        bindings = [x for x in bindings if x["username"] != "ol_" + self.id_b]
+        self.bindings_path.write_text(json.dumps(bindings), encoding="utf-8")
+        after = self.capture("after")
+        write_private_manifest(after, self.after_path, False)
+        result = compare_manifests(self.before_path, self.after_path)
+        self.assertEqual(result["result"], "FAIL")
+        self.assertIn("per_identity_fingerprints", result["mismatches"])
+        self.assertIn("overleaf_credential_binding_missing_count:nonzero", result["mismatches"])
+
     def test_duplicate_shadow_identity_is_rejected(self):
         settings = json.loads(self.settings_path.read_text(encoding="utf-8"))
         settings["users"].append(
@@ -140,6 +188,13 @@ class McpIdentityAuditTests(unittest.TestCase):
         self.settings_path.write_text(json.dumps(settings), encoding="utf-8")
         with self.assertRaises(AuditError):
             self.capture("duplicate")
+
+    def test_duplicate_credential_binding_is_rejected(self):
+        bindings = json.loads(self.bindings_path.read_text(encoding="utf-8"))
+        bindings.append(bindings[0])
+        self.bindings_path.write_text(json.dumps(bindings), encoding="utf-8")
+        with self.assertRaises(AuditError):
+            self.capture("duplicate-binding")
 
     def test_invalid_mongo_id_is_rejected(self):
         self.mongo_ids_path.write_text("not-an-object-id\n", encoding="utf-8")
