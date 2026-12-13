@@ -27,10 +27,10 @@ title="Review ${SOURCE_LABEL} updates through $short_sha"
 
 {
   printf '# %s upstream comparison\n\n' "$SOURCE_LABEL"
-  printf -- '- Source: [%s](%s), branch `%s`\n' "$SOURCE_LABEL" "$SOURCE_URL" "$UPSTREAM_BRANCH"
-  printf -- '- Estcool9 base: `%s`\n' "$base_sha"
-  printf -- '- Source HEAD: `%s`\n' "$source_sha"
-  printf -- '- Other upstream comparison: `%s/%s` at `%s`\n\n' "$OTHER_REMOTE" "$OTHER_BRANCH" "$other_sha"
+  printf -- "- Source: [%s](%s), branch \`%s\`\n" "$SOURCE_LABEL" "$SOURCE_URL" "$UPSTREAM_BRANCH"
+  printf -- "- Estcool9 base: \`%s\`\n" "$base_sha"
+  printf -- "- Source HEAD: \`%s\`\n" "$source_sha"
+  printf -- "- Other upstream comparison: \`%s/%s\` at \`%s\`\n\n" "$OTHER_REMOTE" "$OTHER_BRANCH" "$other_sha"
   printf 'No source code is merged automatically. This report is evidence for a human-reviewed synchronization PR.\n\n'
 } > "$report"
 
@@ -56,14 +56,14 @@ inherited_count="$(printf '%s\n' "$inherited_lines" | sed '/^[[:space:]]*$/d' | 
 
 {
   printf '## Commit comparison\n\n'
-  printf -- '- Common ancestor: `%s`\n' "$merge_base"
+  printf -- "- Common ancestor: \`%s\`\n" "$merge_base"
   printf -- '- Source commits after common ancestor: %s\n' "$source_commit_count"
   printf -- '- Patch-distinct commits not present in Estcool9/develop: %s\n' "$missing_count"
   printf -- '- Patch-equivalent commits detected in the other upstream: %s\n\n' "$inherited_count"
   printf '### Potentially inherited changes (patch-equivalent in the other upstream)\n\n'
-  if [[ -n "$inherited_lines" ]]; then printf '%s\n' "$inherited_lines"; else printf -- '- None detected by `git cherry`.\n'; fi
+  if [[ -n "$inherited_lines" ]]; then printf '%s\n' "$inherited_lines"; else printf -- "- None detected by \`git cherry\`.\n"; fi
   printf '\n### Source commit range\n\n'
-  git log --reverse --no-merges --format='- %H %s' "$merge_base..$source_ref" | head -n 200
+  git log --reverse --no-merges --max-count=200 --format='- %H %s' "$merge_base..$source_ref"
   printf '\n### Potentially security-sensitive commit messages\n\n'
   security_lines="$(printf '%s\n' "$missing_lines" | while read -r sha subject; do
     [[ -z "${sha:-}" ]] && continue
@@ -75,7 +75,7 @@ inherited_count="$(printf '%s\n' "$inherited_lines" | sed '/^[[:space:]]*$/d' | 
   printf '\n### Changed files (three-dot comparison with develop)\n\n'
   git diff --stat "$base_ref...$source_ref"
   printf '\n### File-level changes\n\n```text\n'
-  git diff --name-status "$base_ref...$source_ref" | head -n 500
+  git diff --name-status "$base_ref...$source_ref" | sed -n '1,500p'
   printf '```\n\n'
   printf '### Mergeability preview\n\n'
 } >> "$report"
@@ -84,16 +84,18 @@ merge_tree_output="$(mktemp)"
 if git merge-tree --write-tree "$base_ref" "$source_ref" > "$merge_tree_output" 2>&1; then
   printf 'Git reports a clean merge-tree preview. This is not an approval to merge.\n\n' >> "$report"
 else
-  printf 'Git reports conflicts or a failed merge-tree preview. Review the output and resolve conflicts manually.\n\n' >> "$report"
-  printf '```text\n' >> "$report"
-  head -n 120 "$merge_tree_output" >> "$report"
-  printf '\n```\n\n' >> "$report"
+  {
+    printf 'Git reports conflicts or a failed merge-tree preview. Review the output and resolve conflicts manually.\n\n'
+    printf '```text\n'
+    sed -n '1,120p' "$merge_tree_output"
+    printf '\n```\n\n'
+  } >> "$report"
 fi
 rm -f "$merge_tree_output"
 
 {
   printf '### Upstream tags on source HEAD\n\n'
-  tags="$(git tag --merged "$source_ref" --sort=-version:refname | head -n 15)"
+  tags="$(git tag --merged "$source_ref" --sort=-version:refname | sed -n '1,15p')"
   if [[ -n "$tags" ]]; then printf '%s\n' "$tags" | sed 's/^/- /'; else printf -- '- No tags found.\n'; fi
   printf '\n### Review requirements\n\n'
   printf '1. Read the full patch; keyword scans are not a security review.\n'
