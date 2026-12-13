@@ -6,9 +6,35 @@ Preserve the existing external MCP integration: per-user Overleaf identity linki
 
 The user-facing contract must remain: each MCP runtime acts as exactly one mapped Overleaf user; the bridge validates that user's session; project permissions are enforced by Overleaf; authentication must not grant access to projects owned by another user.
 
+## Private identity inventory
+
+Before any staging restore, migration or cutover, capture a private identity manifest from the MCPHub settings, encrypted credential-binding store and a MongoDB user-ID-only export. The helper at \`tools/mcp_identity_audit.py\`:
+
+- Counts Overleaf shadow identities and confirms that each corresponding ID exists in the Overleaf user collection.
+- Fingerprints the identity set, OAuth client IDs, token-to-user/client/scope associations and encrypted credential-binding file.
+- Never emits usernames, MongoDB IDs, OAuth client IDs, tokens, cookies or credential bytes.
+- Writes manifests with mode 0600. Store them outside the Git repository and compare the pre-upgrade and restored-staging manifests.
+
+Example (replace placeholders with protected local paths; never paste real paths or manifest contents into an issue):
+
+\`\`\`bash
+python3 tools/mcp_identity_audit.py capture \\
+  --settings /secure-path/mcp_settings.json \\
+  --bindings /secure-path/mcp_settings.json.credentials.json \\
+  --mongo-user-ids /secure-path/overleaf-user-ids.txt \\
+  --label before-migration \\
+  --output /secure-backup/mcp-before.private.json
+
+python3 tools/mcp_identity_audit.py compare \\
+  --before /secure-backup/mcp-before.private.json \\
+  --after /secure-backup/mcp-after.private.json
+\`\`\`
+
+A passing fingerprint comparison is necessary but not sufficient: run the per-user authenticated acceptance tests below. Token association counts can change when a provider legitimately refreshes a session; any difference must be explained and revalidated, not silently waived.
+
 ## Acceptance tests
 
-With two separate existing test accounts and the existing bridge, verify:
+With every existing MCP-linked test account, and then with two or more independent users concurrently, verify:
 
 - Authentication and identity binding remain valid.
 - Project listing respects account and collaboration scope.
@@ -22,4 +48,4 @@ Never test writes or compilation against a real user's project. Use a disposable
 
 ## Status
 
-The current deployment's MCP endpoints, credential bindings, identity mapping and test outcomes are private operational information. Record real acceptance results in the private service log. This public guide defines the compatibility tests only; it does not claim that the full suite has passed.
+The live deployment's detailed identity inventory, client names, account mappings, credential hashes and test outcomes are private operational information. Record real acceptance results in the private service log. No full post-migration acceptance claim is made by this public guide.

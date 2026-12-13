@@ -1,0 +1,29 @@
+name: MCP identity audit tests
+
+on:
+  pull_request:
+    paths:
+      - "tools/mcp_identity_audit.py"
+      - "tests/test_mcp_identity_audit.py"
+      - ".github/workflows/mcp-audit-tests.yml"
+  push:
+    branches: [develop, stable]
+    paths:
+      - "tools/mcp_identity_audit.py"
+      - "tests/test_mcp_identity_audit.py"
+      - ".github/workflows/mcp-audit-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  identity-audit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v

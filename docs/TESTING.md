@@ -4,12 +4,18 @@
 
 The monorepo declares Node.js >=24.18.1 and Yarn 4.18.0. Use Corepack. Root checks include:
 
-```bash
+\`\`\`bash
 corepack yarn format:monorepo-check
 corepack yarn lint
-```
+\`\`\`
 
-Run workspace-specific unit tests from the workspace package scripts. Record exact commands and output. Run affected service integration tests and browser tests separately.
+For Estcool9's redacted MCP identity audit helper, which uses only the Python standard library:
+
+\`\`\`bash
+python3 -m unittest discover -s tests -p "test_*.py" -v
+\`\`\`
+
+Never commit private identity manifests, raw MCPHub settings, credential-binding files, MongoDB user-ID exports or production test data.
 
 ## Test layers
 
