@@ -1,0 +1,21 @@
+name: Documentation checks
+
+on:
+  pull_request:
+  push:
+    branches: [develop, stable]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify required documentation
+        run: python3 tools/check_required_docs.py
