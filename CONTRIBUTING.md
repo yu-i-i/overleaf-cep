@@ -1,29 +1,27 @@
-# Contributing to Overleaf CE+
+# Contributing
 
-Thank you for reading this! If you'd like to report a bug or join in the development
-of Overleaf CE+, then here are some notes on how to do that.
+Thank you for helping improve Estcool9 Overleaf CE.
 
-## Reporting bugs and opening issues
+## Before opening a change
 
-If you'd like to report a bug or open an issue, please **[check if there is an existing issue](https://github.com/yu-i-i/overleaf-cep).**
-If there is then please add any more information that you have, or give it a 👍.
+- Read [AGENTS.md](AGENTS.md), [docs/START-HERE.md](docs/START-HERE.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
+- Check whether behavior is inherited from Overleaf or CE+ before modifying it.
+- Keep patches small and isolated. Prefer adapters and optional services over core rewrites.
+- Preserve upstream license headers, notices and `CREDITS.md`.
+- Never include real user projects, database dumps, private logs, emails, internal hostnames, secrets, cookies or production configuration.
 
-When submitting an issue please describe the issue as clearly as possible, including how to
-reproduce the bug, which situations it appears in, what you expected to happen, and what actually happens.
-If you can include a screenshot for front end issues that is very helpful.
+## Required change description
 
+Every pull request should state: reason; affected paths; upstream files changed; expected behavior; tests run (with exact commands); security impact; known limitations; rollback; and whether a database or configuration migration is involved.
 
-## Pull Requests
+## Tests
 
-See [Overleaf wiki](https://github.com/overleaf/overleaf/wiki)
-for how to manage the Overleaf development environment and for our developer guidelines.
+Run formatting and lint checks plus relevant workspace unit tests. Changes to compilation, authentication, project storage, permissions, browser code execution or MCP boundaries need negative and integration tests. A passing Docker build alone is insufficient.
 
-We love pull requests, so be bold with them! Don't be afraid of going ahead
-and changing something, or adding a new feature. We're very happy to work with you
-to get your changes merged into Overleaf.
+## Compatibility
 
-If you're looking for something to work on, have a look at the [open issues](https://github.com/yu-i-i/overleaf-cep/issues).
+Preserve the default Overleaf workflow. New features should be optional and disableable. Compiler and integration defaults must not change without a migration plan and operator approval.
 
-## Security
+## Review
 
-Please see [Overleaf security policy](https://github.com/overleaf/overleaf/security/policy) if you would like to report a potential security vulnerability.
+Security-sensitive changes require maintainer review. Do not publish exploit details for an unpatched vulnerability; follow [SECURITY.md](SECURITY.md).

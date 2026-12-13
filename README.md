@@ -1,100 +1,104 @@
-<h1 align="center">
-  <br>
-  <a href="https://www.overleaf.com"><img src="doc/logo.png" alt="Overleaf" width="300"></a>
-</h1>
+# Estcool9 Overleaf CE
 
-<h4 align="center">An open-source online real-time collaborative LaTeX editor.</h4>
+**An independently maintained, security-focused Overleaf Community Edition fork.**
 
-<p align="center">
-  <a href="https://github.com/yu-i-i/overleaf-cep/wiki">Wiki</a> •
-  <a href="https://www.overleaf.com/for/enterprises">Server Pro</a> •
-  <a href="#authors">Authors</a> •
-  <a href="#license">License</a>
-</p>
+Estcool9 Overleaf CE starts from [Overleaf Extended Community Edition (CE+)](https://github.com/yu-i-i/overleaf-cep), while tracking the [official Overleaf source](https://github.com/overleaf/overleaf). The aim is to retain the familiar editor and collaboration workflow while making multi-user compilation, compatibility, operations and long-term maintenance easier to reason about.
 
-<img src="doc/screenshot.png" alt="A screenshot of a project being edited in Overleaf Extended Community Edition">
-<p align="center">
-  Figure 1: A screenshot of a project being edited in Overleaf CE+
-</p>
+> [!WARNING]
+> **Engineering bootstrap — not production-ready.** This repository currently contains inherited CE+ source and project documentation. No Estcool9 production image has been published, no complete staging migration has passed, and no production cutover has occurred. Do not deploy this fork against an existing Overleaf database or data volume.
 
-## Community Edition
+This project is independent and is **not affiliated with, endorsed by, or supported by Overleaf**.
 
-[Overleaf](https://www.overleaf.com) is an open-source online real-time collaborative LaTeX editor. Overleaf runs a hosted version at [www.overleaf.com](https://www.overleaf.com), but you can also run your own local version, and contribute to the development of Overleaf.
+## Priorities
 
-## Extended Community Edition (CE+)
+1. Preserve existing users, passwords, projects, history and permissions.
+2. Keep the native Overleaf interface and workflow.
+3. Preserve external integrations, including existing MCP clients.
+4. Isolate compilation and optional code execution.
+5. Keep native pdfLaTeX/latexmk reliable; experiment with alternatives only behind explicit fallback.
+6. Keep optional integrations optional and keep the deployment small.
 
-The present "extended" version of Overleaf CE includes:
+A working daily service matters more than a long feature list.
 
-- Sandboxed compiles with TeX Live image selection
-- Sign Up page
-- LDAP authentication
-- SAML authentication
-- OpenID Connect authentication
-- Real-time track changes and comments
-- Symbol palette with handwritten symbol recognition
-- Visual BibTeX editor
-- Template gallery
-- Import file from external URL
-- Git integration
-- GitHub, GitLab, Zotero/Forgejo synchronization
-- Nextcloud project import and automatic two-way synchronization
-- Zotero integration
-- Reference Search and Pick Tool
-- Project Inspection with static analysis of LaTeX projects
-- Document Import (`.docx`, `.md`) and Export (`.docx`, `.md`, `.html`) 
-- Advanced administrator tools for managing user accounts and project and monitoring instance statistics
-- Python script runner
-- REST API for project review comments
-- Logo tools
+## Starting point and branches
 
-> [!CAUTION]
-> Overleaf Community Edition is intended for use in environments where **all** users are trusted. Community Edition is **not** appropriate for scenarios where isolation of users is required due to Sandbox Compiles not being available. When not using Sandboxed Compiles, users have full read and write access to the `sharelatex` container resources (filesystem, network, environment variables) when running LaTeX compiles. 
-Therefore, in any environment where not all users can be fully trusted, it is strongly recommended to enable the Sandboxed Compiles feature available in the Extended Community Edition.
+| Item | Current baseline |
+|---|---|
+| CE+ parent | [yu-i-i/overleaf-cep](https://github.com/yu-i-i/overleaf-cep) |
+| CE+ integration branch | `ext-ce` at `282bc7c565ac` |
+| CE+ release tag | `v6.3.4-ext-v5.2` at `800e1e18c24b` |
+| Official source | [overleaf/overleaf](https://github.com/overleaf/overleaf) |
+| Official source snapshot | `main` at `e039ad26c5bf` |
+| `upstream-tracking` | Official-source snapshot |
+| `develop` | CE+ `ext-ce` integration baseline |
+| `stable` | Bootstrap baseline only; not a tested release |
 
-For more information on Sandbox Compiles check out Overleaf [documentation](https://docs.overleaf.com/on-premises/configuration/overleaf-toolkit/server-pro-only-configuration/sandboxed-compiles).
+The GitHub repository is named **Estcool9/overleaf-cep** because GitHub's fork operation preserves the parent repository name. Keeping the genuine fork relationship is more important than creating a disconnected repository named `overleaf-ce-plus`. The current fork parent is CE+; official Overleaf is tracked as a second upstream.
 
-## Enterprise
+## Feature status
 
-If you want help installing and maintaining Overleaf in your lab or workplace, Overleaf offers an officially supported version called [Overleaf Server Pro](https://www.overleaf.com/for/enterprises).
+| Capability | Inherited baseline | Estcool9 status |
+|---|---|---|
+| Native editor, collaboration and projects | Overleaf CE | Inherited; regression suite not yet run |
+| Sandboxed compile support and TeX Live image choice | CE+ CLSI Docker runner | Source reviewed; deployment and threat model not accepted |
+| Native latexmk | Overleaf CLSI | Remains the reference/default compiler |
+| TeXres adapter and fallback | Separate experiment, not part of baseline | Not integrated |
+| Python | CE+ browser-side Pyodide worker | Not a server-side Python service |
+| Nextcloud synchronization | CE+ module | Optional; known server-selection edge case needs resolution |
+| Git/GitHub integration | CE+ modules | Optional; credentials and backup semantics need testing |
+| Existing MCP bridge | External deployment component | Preserve contract; full acceptance tests outstanding |
+| Template gallery | CE+ module | Defer publishing until upstream security report is resolved |
 
-## Installation
+See [Features](docs/FEATURES.md), [Compilation](docs/COMPILATION.md), [Python](docs/PYTHON.md) and [MCP compatibility](docs/MCP-COMPATIBILITY.md).
 
-Detailed installation instructions can be found in the [Overleaf Toolkit](https://github.com/overleaf/toolkit/).
-Configuration details and release history for the Extended Community Edition can be found on the [Extended CE Wiki Page](https://github.com/yu-i-i/overleaf-cep/wiki).
+## Security model
 
-## Overleaf Docker Image
+Compilation of user-controlled LaTeX must be treated as execution of untrusted code. CE+'s sandbox implementation uses sibling Docker containers and a Docker API connection. The CLSI runner sets network isolation, drops capabilities, applies `no-new-privileges`, uses a seccomp profile and sets a memory limit; however, Docker API access is itself a host control plane. An unrestricted socket mounted into a broadly privileged application is not an acceptable default boundary.
 
-This repo contains two dockerfiles, [`Dockerfile-base`](server-ce/Dockerfile-base), which builds the
-`sharelatex/sharelatex-base:ext-ce` image, and [`Dockerfile`](server-ce/Dockerfile) which builds the
-`sharelatex/sharelatex:ext-ce` image.
+Estcool9 will prefer a dedicated compile-worker boundary with narrowly scoped control, fixed image allow-lists, per-build storage, quotas, non-root execution and explicit cleanup. Until independently implemented and tested, the inherited runner must not be described as a validated Estcool9 isolation guarantee.
 
-The Base image generally contains the basic dependencies like `wget`, plus `texlive`.
-This is split out because it's a pretty heavy set of
-dependencies, and it's nice to not have to rebuild all of that every time.
+The CE+ template gallery has an upstream security report awaiting private disclosure. Gallery publishing is excluded from production enablement until the issue is disclosed, reviewed and fixed.
 
-The `sharelatex/sharelatex` image extends the base image and adds the actual Overleaf code
-and services.
+Read [Security](SECURITY.md) and [the security design](docs/SECURITY.md).
 
-Use `make build-base` and `make build-community` from `server-ce/` to build these images.
+## Build from source
 
-The [Phusion base-image](https://github.com/phusion/baseimage-docker)
-(which is extended by the `base` image) provides a VM-like container
-in which to run the Overleaf services. Baseimage uses the `runit` service
-manager to manage services, and init scripts from the `server-ce/runit`
-folder are added.
+This is a large Yarn workspaces monorepo. The source declares Yarn 4.18.0 and Node.js 24.18.1 or later. A first build also creates a large TeX Live base image.
 
-## Authors
+```bash
+git clone https://github.com/Estcool9/overleaf-cep.git
+cd overleaf-cep
+corepack enable
+corepack prepare yarn@4.18.0 --activate
 
-[The Overleaf Team](https://www.overleaf.com/about) — original Overleaf codebase.  
-[yu-i-i](https://github.com/yu-i-i) — main developer and maintainer of the CE extensions.
+cd server-ce
+make build-base
+make build-community
+```
 
-The CE extensions are primarily developed by @yu-i-i, with contributions from other developers. Individual contributions and sources of adapted code are acknowledged in [`CREDITS`](CREDITS.md). See also the commit history for individual contributions.
+These are inherited CE+ build commands; they have **not yet been verified as a reproducible Estcool9 release pipeline**. Review [Installation](docs/INSTALLATION.md) and [Testing](docs/TESTING.md). Do not point a test build at production MongoDB, Redis, volumes or credentials.
 
-## License
+No Estcool9 production Docker image or versioned release is currently published.
 
-The code in this repository is released under the GNU Affero General Public License, version 3. A copy of the license can be found in the [`LICENSE`](LICENSE) file.
+## Documentation
 
-Copyright (c) Overleaf, 2014–2026.  
-Copyright (c) yu-i-i, 2024–2026, for his contributions to the CE extensions.
+Start with [docs/START-HERE.md](docs/START-HERE.md) or [AGENTS.md](AGENTS.md).
 
-Portions of the code are contributed by other developers or derived from other open-source projects and remain subject to their respective copyright notices. See [`CREDITS`](CREDITS.md) for attribution details.
+| Area | Guide |
+|---|---|
+| Architecture and design decisions | [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) |
+| Install and configure | [Installation](docs/INSTALLATION.md) · [Configuration](docs/CONFIGURATION.md) |
+| Upgrade, migration and rollback | [Upgrading](docs/UPGRADING.md) · [Migration](docs/MIGRATION.md) · [Rollback](docs/ROLLBACK.md) |
+| Users and security | [Multi-user](docs/MULTIUSER.md) · [Security](docs/SECURITY.md) |
+| Compilation | [Compilation](docs/COMPILATION.md) · [TeXres](docs/TEXRES.md) |
+| Optional integrations | [Python](docs/PYTHON.md) · [Nextcloud](docs/NEXTCLOUD.md) · [GitHub](docs/GITHUB.md) |
+| External automation | [MCP compatibility](docs/MCP-COMPATIBILITY.md) |
+| Maintenance | [Testing](docs/TESTING.md) · [Upstream sync](docs/UPSTREAM-SYNC.md) · [Roadmap](docs/ROADMAP.md) |
+
+## Contributing
+
+Small, isolated, tested changes are preferred. Preserve upstream attribution and licensing, document every upstream modification, and never submit private documents, credentials, cookies, database dumps or infrastructure-specific configuration. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+
+## License and attribution
+
+This repository inherits GNU AGPL v3.0 from Overleaf CE/CE+ and retains upstream notices and `CREDITS.md`. Third-party components may have additional license and attribution requirements; review those before redistribution. See [LICENSE](LICENSE) and [CREDITS.md](CREDITS.md).
