@@ -55,6 +55,11 @@
 
   --bs-body-color: var(--neutral-70);
 
+  &[data-theme='default'] {
+    --bs-body-color: var(--content-secondary-themed);
+    --bs-heading-color: var(--content-primary-themed);
+  }
+
   overflow-x: hidden;
 
   a {
@@ -316,7 +321,7 @@
   }
 
   .content-alt {
-    background-color: var(--bg-light-primary);
+    background-color: var(--bg-primary-themed);
   }
 
   .page-header {

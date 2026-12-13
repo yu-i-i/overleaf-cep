@@ -29,7 +29,8 @@ body {
 }
 
 .content-alt {
-  background-color: $bg-light-secondary;
+  background-color: var(--bg-secondary-themed);
+  color: var(--content-primary-themed);
 }
 
 // Page header/separator
