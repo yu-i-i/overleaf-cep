@@ -91,7 +91,10 @@ function runLatex(projectId, options, callback) {
         output?.stdout?.match(/^Run number \d+ of .*latex/gm)?.length || // TeXLive 2022 and later
         output?.stderr?.match(/^Run number \d+ of .*latex/gm)?.length || // TeXLive 2021 and earlier
         0
-      const failed = output?.stdout?.match(/^Latexmk: Errors/m) != null ? 1 : 0
+      const failed =
+        output?.exitCode != null
+          ? Number(output.exitCode !== 0)
+          : Number(output?.stdout?.match(/^Latexmk: Errors/m) != null)
       // counters from latexmk output
       stats['latexmk-errors'] = failed
       stats['latex-runs'] = runs
@@ -111,7 +114,19 @@ function runLatex(projectId, options, callback) {
       }
       // record output files
       _writeLogOutput(projectId, directory, output, () => {
-        callback(error, output)
+        if (!failed) return callback(error, output)
+        // The next compile deletes the PDF and log. Discard failed latexmk
+        // state so it cannot skip regenerating them.
+        const file = Path.join(directory, 'output.fdb_latexmk')
+        fs.unlink(file, err => {
+          if (err && err.code !== 'ENOENT') {
+            logger.warn(
+              { err, projectId, file },
+              'error removing failed latexmk database'
+            )
+          }
+          callback(error, output)
+        })
       })
     }
   )
