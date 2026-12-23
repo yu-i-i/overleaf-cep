@@ -13,6 +13,7 @@ import EmailHandler from '../../../../app/src/Features/Email/EmailHandler.mjs'
 import OneTimeTokenHandler from '../../../../app/src/Features/Security/OneTimeTokenHandler.mjs'
 import UserGetter from '../../../../app/src/Features/User/UserGetter.mjs'
 import UserUpdater from '../../../../app/src/Features/User/UserUpdater.mjs'
+import UserAuditLogHandler from '../../../../app/src/Features/User/UserAuditLogHandler.mjs'
 import UserDeleter from '../../../../app/src/Features/User/UserDeleter.mjs'
 import UserSettingsHelper from '../../../../app/src/Features/Project/UserSettingsHelper.mjs'
 import ProjectDeleter from '../../../../app/src/Features/Project/ProjectDeleter.mjs'
@@ -250,17 +251,26 @@ async function activateAccountPage(req, res, next) {
   })
 }
 
-function _formatUserInfo(user, maxDate, deleted, deletedAt) {
+function _getAuthMethods(user) {
   let authMethods = []
   if (availableAuthMethods.includes('local') && user.hasLocalPassword) authMethods.push('local')
   if (availableAuthMethods.includes('saml') && user.hasSaml) authMethods.push('saml')
   if (availableAuthMethods.includes('oidc') && user.hasOidc) authMethods.push('oidc')
 // If none of the above, mark as LDAP
   if (availableAuthMethods.includes('ldap') && authMethods.length === 0 && user.loginCount !== 0) authMethods.push('ldap')
+  return authMethods
+}
 
 // if not all user's authentications methods update a property on login, allow admin to update that property
+function _getUpdatePermissions(authMethods) {
   const allowUpdateDetails = authMethods.length === 0 || !authMethods.every(m => userDetailsUpdatedOnLogin[m])
   const allowUpdateIsAdmin = authMethods.length === 0 || !authMethods.every(m => userIsAdminUpdatedOnLogin[m])
+  return { allowUpdateDetails, allowUpdateIsAdmin }
+}
+
+function _formatUserInfo(user, maxDate, deleted, deletedAt) {
+  const authMethods = _getAuthMethods(user)
+  const { allowUpdateDetails, allowUpdateIsAdmin } = _getUpdatePermissions(authMethods)
 
   return {
     ...formatUserIdentity(user),
@@ -393,36 +403,107 @@ async function restoreDeletedUser(req, res, next) {
   })
 }
 
+// The admin UI (update-user and flag-user modals) sends only these fields. Anything else
+// (hashedPassword, thirdPartyIdentifiers, samlIdentifiers, emails, features, ...) is rejected,
+// so the endpoint cannot be used to set another user's password or to move an SSO binding
+// to another account.
+const ADMIN_UPDATABLE_FIELDS = {
+  firstName: 'string',
+  lastName: 'string',
+  email: 'string',
+  isAdmin: 'boolean',
+  suspended: 'boolean',
+}
+
 async function updateUser(req, res, next) {
   const userId = req.params.userId
   const actorUserId = SessionManager.getLoggedInUserId(req.session)
   req.logger.addFields({ actorUserId })
   const { body } = req
 
-  const updatesInput = { ...body }
-  if ('firstName' in updatesInput) {
-    updatesInput.first_name = updatesInput.firstName
-    delete updatesInput.firstName
+  // validate everything before writing anything
+  if (body == null || typeof body !== 'object' || Array.isArray(body)) {
+    return HttpErrorHandler.unprocessableEntity(req, res, 'invalid request body')
   }
-  if ('lastName' in updatesInput) {
-    updatesInput.last_name = updatesInput.lastName
-    delete updatesInput.lastName
+  for (const [key, value] of Object.entries(body)) {
+    if (!Object.hasOwn(ADMIN_UPDATABLE_FIELDS, key)) {
+      return HttpErrorHandler.unprocessableEntity(req, res, `field cannot be updated: ${key}`)
+    }
+    if (typeof value !== ADMIN_UPDATABLE_FIELDS[key]) {
+      return HttpErrorHandler.unprocessableEntity(req, res, `${key} must be a ${ADMIN_UPDATABLE_FIELDS[key]}`)
+    }
   }
+  const has = key => Object.hasOwn(body, key)
 
-  const projection = Object.fromEntries(Object.keys(updatesInput).map(k => [k, 1]))
-  const user = await User.findById(userId, projection).exec()
+  const user = await User.findById(userId, {
+    email: 1,
+    first_name: 1,
+    last_name: 1,
+    isAdmin: 1,
+    suspended: 1,
+    loginCount: 1,
+    hashedPassword: 1,
+    samlIdentifiers: 1,
+    thirdPartyIdentifiers: 1,
+  }).exec()
 
   if (!user) {
     throw new OError('problem updating user settings', { userId })
   }
 
+  // the same rule as the UI (allowUpdateDetails / allowUpdateIsAdmin): a property that every
+  // login method of the user overwrites on login is not updatable by an admin
+  // the same flags as the user list query (UserListQuery userListProjection)
+  const authMethods = _getAuthMethods({
+    hasLocalPassword: typeof user.hashedPassword === 'string' && user.hashedPassword !== '',
+    hasSaml: Array.isArray(user.samlIdentifiers) && user.samlIdentifiers.length > 0,
+    hasOidc: Array.isArray(user.thirdPartyIdentifiers) && user.thirdPartyIdentifiers.length > 0,
+    loginCount: user.loginCount,
+  })
+  const { allowUpdateDetails, allowUpdateIsAdmin } = _getUpdatePermissions(authMethods)
+  if (!allowUpdateDetails && (has('firstName') || has('lastName'))) {
+    return HttpErrorHandler.unprocessableEntity(req, res, 'name is updated on login for this user')
+  }
+  if (!allowUpdateIsAdmin && has('isAdmin')) {
+    return HttpErrorHandler.unprocessableEntity(req, res, 'isAdmin is updated on login for this user')
+  }
+
+  const newEmail = has('email') ? body.email.trim().toLowerCase() : null
+  const emailIsChanged = newEmail != null && newEmail !== user.email
+  if (emailIsChanged && newEmail.indexOf('@') === -1) {
+    const message = req.i18n.translate('email_address_is_invalid')
+    return HttpErrorHandler.unprocessableEntity(req, res, message)
+  }
+
+  const update = {}
+  if (has('firstName') && body.firstName.trim() !== (user.first_name ?? '')) {
+    update.first_name = body.firstName.trim()
+  }
+  if (has('lastName') && body.lastName.trim() !== (user.last_name ?? '')) {
+    update.last_name = body.lastName.trim()
+  }
+  if (has('isAdmin') && body.isAdmin !== Boolean(user.isAdmin)) {
+    update.isAdmin = body.isAdmin
+  }
+  const suspensionIsChanged = has('suspended') && body.suspended !== Boolean(user.suspended)
+
+  // audit log entry before any change (the email change and the suspension below included):
+  // if it cannot be written, the request fails and nothing is changed
+  if (Object.keys(update).length > 0) {
+    await UserAuditLogHandler.promises.addEntry(
+      userId,
+      'admin-update-user',
+      actorUserId,
+      req.ip,
+      {
+        fields: Object.keys(update),
+        ...(Object.hasOwn(update, 'isAdmin') && { isAdmin: update.isAdmin }),
+      }
+    )
+  }
+
   let emailIsUpdated = false
-  const newEmail = updatesInput.email?.trim().toLowerCase()
-  if (newEmail != null && newEmail !== user.email) { // email is updated
-    if (newEmail.indexOf('@') === -1) {
-      const message = req.i18n.translate('email_address_is_invalid')
-      return HttpErrorHandler.unprocessableEntity(req, res, message)
-    }
+  if (emailIsChanged) { // has its own audit log entry (changeEmailAddress)
     const auditLog = { initiatorId: actorUserId, ipAddress: req.ip }
 
     try {
@@ -448,22 +529,27 @@ async function updateUser(req, res, next) {
     }
   }
 
-  const update = {}
-
-  for (let [key, value] of Object.entries(updatesInput)) {
-    if (key === 'email') continue
-
-    const newValue = typeof value === 'string' ? value.trim() : value
-    if (newValue === user[key]) continue
-
-    update[key] = newValue
+  // suspension: via UserUpdater (own audit log entry, sessions removed, hooks), not as a plain field
+  if (suspensionIsChanged) {
+    const auditLog = { initiatorId: actorUserId, ip: req.ip }
+    try {
+      if (body.suspended) {
+        await UserUpdater.promises.suspendUser(userId, auditLog)
+      } else {
+        await UserUpdater.promises.unsuspendUser(userId, auditLog)
+      }
+    } catch (err) {
+      throw OError.tag(err, 'problem updating user suspension', { userId })
+    }
   }
 
-  Object.assign(user, update)
-  try {
-    await user.save()
-  } catch {
-    throw new OError('problem updating user settings', { userId })
+  if (Object.keys(update).length > 0) {
+    Object.assign(user, update)
+    try {
+      await user.save()
+    } catch {
+      throw new OError('problem updating user settings', { userId })
+    }
   }
 
   if (userId == actorUserId) {
@@ -474,6 +560,7 @@ async function updateUser(req, res, next) {
   }
 
   if (emailIsUpdated) update.email = newEmail
+  if (suspensionIsChanged) update.suspended = body.suspended
 
   if (update.first_name != null) {
     update.firstName = update.first_name
