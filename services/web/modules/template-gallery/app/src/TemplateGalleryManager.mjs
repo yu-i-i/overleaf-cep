@@ -2,7 +2,7 @@ import _ from 'lodash'
 import logger from '@overleaf/logger'
 import { Readable } from 'stream'
 import settings from '@overleaf/settings'
-import { OError } from '../../../../app/src/Features/Errors/Errors.js'
+import Errors, { OError } from '../../../../app/src/Features/Errors/Errors.js'
 import { Template } from './models/Template.mjs'
 import {
   validateTemplateInput,
@@ -17,8 +17,38 @@ import { TemplateNameConflictError } from './TemplateErrors.mjs'
 import { fetchStreamWithResponse } from '@overleaf/fetch-utils'
 const TIMEOUT = 30000
 
-async function editTemplate({ templateId, updates }) {
+// the fields of the template edit form; everything else is set by the server
+const EDITABLE_TEMPLATE_FIELDS = ['name', 'category', 'language', 'license', 'descriptionMD', 'authorMD']
 
+function _pickTemplateUpdates(input) {
+  if (input == null || typeof input !== 'object' || Array.isArray(input)) {
+    throw new Errors.InvalidNameError('Invalid template update.')
+  }
+  const updates = {}
+  for (const [key, value] of Object.entries(input)) {
+    if (!EDITABLE_TEMPLATE_FIELDS.includes(key)) {
+      throw new Errors.InvalidNameError(`Template field cannot be updated: ${key}`)
+    }
+    if (typeof value !== 'string') {
+      throw new Errors.InvalidNameError(`Template field must be a string: ${key}`)
+    }
+    updates[key] = value
+  }
+  if (Object.hasOwn(updates, 'category') &&
+      !(settings.templateLinks ?? []).some(link => link.url === updates.category)) {
+    throw new Errors.InvalidNameError('Unknown template category.')
+  }
+  // '' = no spell check language
+  if (Object.hasOwn(updates, 'language') && updates.language !== '' &&
+      !(settings.languages ?? []).some(language => language.code === updates.language)) {
+    throw new Errors.InvalidNameError('Unknown template language.')
+  }
+  return updates
+}
+
+async function editTemplate({ templateId, updates: input }) {
+
+  const updates = _pickTemplateUpdates(input)
   validateTemplateInput(updates)
 
   const template = await Template.findById(templateId)
