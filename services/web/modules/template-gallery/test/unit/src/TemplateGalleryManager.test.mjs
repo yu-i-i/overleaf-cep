@@ -74,7 +74,7 @@ describe('TemplateGalleryManager.editTemplate', function () {
   }
 
   async function expectRejected(ctx, updates) {
-    await expect(edit(ctx, updates)).rejects.toBeInstanceOf(ctx.Errors.InvalidNameError)
+    await expect(edit(ctx, updates)).to.be.rejectedWith(ctx.Errors.InvalidNameError)
     expect(ctx.Template.findById.called).to.equal(false)
     expect(ctx.template.save.called).to.equal(false)
     expect(ctx.template.owner).to.equal(ctx.ownerId)
@@ -155,7 +155,7 @@ describe('TemplateGalleryManager.editTemplate', function () {
 
   it('still reports a name conflict', async function (ctx) {
     ctx.Template.findOne.returns({ exec: sinon.stub().resolves({ owner: 'ffffffffffffffffffffffff' }) })
-    await expect(edit(ctx, { name: 'Taken title' })).rejects.toBeInstanceOf(
+    await expect(edit(ctx, { name: 'Taken title' })).to.be.rejectedWith(
       ctx.TemplateErrors.TemplateNameConflictError
     )
     expect(ctx.template.save.called).to.equal(false)
