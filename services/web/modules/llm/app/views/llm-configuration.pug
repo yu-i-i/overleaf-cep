@@ -1,0 +1,34 @@
+extends ../../../../app/views/layout-react
+
+block entrypointVar
+    - entrypoint = personal ? 'modules/llm/pages/user/llm-settings' : 'modules/llm/pages/admin/llm-admin-settings'
+
+block vars
+    - isWebsiteRedesign = true
+
+block append meta
+    meta(name='ol-llmUseOwnSettings' data-type='json' content=JSON.stringify(!!useOwnSettings))
+    meta(name='ol-authorPreferences' data-type='string' content=authorPreferences)
+    meta(name='ol-authorPreferencesDefault' data-type='string' content=authorPreferencesDefault || '')
+    meta(name='ol-llmApiUrl' data-type='string' content=llmApiUrl)
+    meta(name='ol-provider' data-type='string' content=provider)
+    meta(name='ol-hasLlmApiKey' data-type='string' content=hasLlmApiKey ? 'true' : 'false')
+    meta(name='ol-allowedModels' data-type='json' content=JSON.stringify(allowedModels || []))
+    meta(name='ol-llmAvailableModels' data-type='json' content=JSON.stringify(availableModels))
+    meta(name='ol-llmReasoningSettings' data-type='json' content=JSON.stringify(reasoningSettings))
+    meta(name='ol-llmReasoningDefaults' data-type='json' content=JSON.stringify(reasoningDefaults))
+    meta(name='ol-llmReasoningModels' data-type='json' content=JSON.stringify(reasoningModels))
+    meta(name='ol-llmReasoningCatalog' data-type='json' content=JSON.stringify(reasoningCatalog || null))
+    meta(name='ol-providerWebSearchEnabled' data-type='json' content=JSON.stringify(providerWebSearchEnabled === true))
+    meta(name='ol-completionModel' data-type='string' content=completionModel)
+    meta(name='ol-complianceRubrics' data-type='json' content=JSON.stringify(complianceRubrics || []))
+    meta(name='ol-llmLimits' data-type='json' content=JSON.stringify(limits))
+    if personal
+        meta(name='ol-llmLimitDefaults' data-type='json' content=JSON.stringify(limitDefaults))
+    //- overleaf-lab: per-feature enable/disable toggles (default true)
+    meta(name='ol-completionEnabled' data-type='json' content=JSON.stringify(completionEnabled))
+    meta(name='ol-reviewEnabled' data-type='json' content=JSON.stringify(reviewEnabled))
+
+block content
+    main#main-content.content.content-alt
+        #llm-settings-root

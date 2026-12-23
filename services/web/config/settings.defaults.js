@@ -1039,12 +1039,30 @@ module.exports = {
     sourceEditorExtensions: [
       Path.resolve(
         __dirname,
+        '../modules/llm/frontend/js/extensions/llm-selection'
+      ),
+      Path.resolve(
+        __dirname,
         '../modules/bib-editor/frontend/js/extensions/bib-editor-extension.ts'
+      ),
+      Path.resolve(
+        __dirname,
+        '../modules/llm/frontend/js/extensions/llm-inline-completion'
       ),
     ],
     sourceEditorVisualExtensions: [],
-    sourceEditorComponents: [],
-    pdfLogEntryHeaderActionComponents: [],
+    sourceEditorComponents: [
+      Path.resolve(
+        __dirname,
+        '../modules/llm/frontend/js/components/llm-source-editor-component'
+      ),
+    ],
+    pdfLogEntryHeaderActionComponents: [
+      Path.resolve(
+        __dirname,
+        '../modules/llm/frontend/js/components/pdf-log-entry-ask-ai-button'
+      ),
+    ],
     pdfLogEntryComponents: [],
     pdfLogEntriesComponents: [],
     pdfPreviewPromotions: [],
@@ -1061,6 +1079,10 @@ module.exports = {
     sourceEditorToolbarComponents: [],
     sourceEditorToolbarEndButtons: [],
     rootContextProviders: [
+      Path.resolve(
+        __dirname,
+        '../modules/llm/frontend/js/context/llm-composer-context'
+      ),
       Path.resolve(
         __dirname,
         '../modules/nextcloud-sync/frontend/js/components/nextcloud-project-activity.tsx'
@@ -1257,7 +1279,12 @@ module.exports = {
     referenceSearchSetting: [],
     settingsModalEditorTabSections: [],
     settingsModalSpellcheckSections: [],
-    editorFloatingMenuActions: [],
+    editorFloatingMenuActions: [
+      Path.resolve(
+        __dirname,
+        '../modules/llm/frontend/js/components/llm-selection-action'
+      ),
+    ],
     errorLogsComponents: [],
     referenceIndices: [
       Path.resolve(
@@ -1269,6 +1296,10 @@ module.exports = {
       Path.resolve(
         __dirname,
         '../modules/project-inspection/frontend/js/project-inspection-rail-entry.tsx'
+      ),
+      Path.resolve(
+        __dirname,
+        '../modules/llm/frontend/js/components/llm-rail-pane'
       ),
     ],
     railPopovers: [],
@@ -1300,6 +1331,7 @@ module.exports = {
     'zotero',
     'project-inspection',
     'bib-editor',
+    'llm',
   ],
   viewIncludes: {},
 

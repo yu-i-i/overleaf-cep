@@ -60,4 +60,6 @@ export type ExposedSettings = {
   zoteroEnabled: boolean
   enablePandocConversions: boolean
   gitlabUrl: string
+  llmAllowUserSettings?: boolean
+  llmEnabled?: boolean
 }

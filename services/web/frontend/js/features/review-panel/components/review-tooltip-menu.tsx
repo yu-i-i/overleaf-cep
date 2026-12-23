@@ -37,6 +37,7 @@ import useEventListener from '@/shared/hooks/use-event-listener'
 import useReviewPanelLayout from '../hooks/use-review-panel-layout'
 import { usePermissionsContext } from '@/features/ide-react/context/permissions-context'
 import { sendMB } from '@/infrastructure/event-tracking'
+import LLMSelectionAction from '@modules/llm/frontend/js/components/llm-selection-action'
 
 const EDIT_MODE_SWITCH_WIDGET_HEIGHT = 40
 const CM_LINE_RIGHT_PADDING = 8
@@ -261,14 +262,17 @@ const ReviewTooltipMenuContent = memo<{ onAddComment: () => void }>(
         })}
         style={tooltipStyle}
       >
-        <button
-          className="review-tooltip-menu-button review-tooltip-add-comment-button"
-          onClick={handleAddCommentClick}
-          aria-label={t('add_comment')}
-        >
-          <MaterialIcon type="chat" />
-          {t('add_comment')}
-        </button>
+        <div className="d-flex flex-column">
+          <button
+            className="review-tooltip-menu-button review-tooltip-add-comment-button"
+            onClick={handleAddCommentClick}
+            aria-label={t('add_comment')}
+          >
+            <MaterialIcon type="chat" />
+            {t('add_comment')}
+          </button>
+          <LLMSelectionAction variant="review" />
+        </div>
         {showChangesButtons && (
           <>
             <div className="review-tooltip-menu-divider" />

@@ -1,0 +1,828 @@
+// Chat presentation based on the supplied upstream workbench styles.
+// Keep these rules local: Community Edition does not need the upstream AI
+// bundle, and other rail panes must not inherit workbench-specific styling.
+.llm-clear-conversation .material-symbols {
+  font-variation-settings: 'FILL' 0;
+}
+
+.llm-rail-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--spacing-02);
+
+  .llm-rail-tab:not([hidden]) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rail-panel-header {
+    gap: var(--spacing-02);
+    flex-wrap: nowrap;
+  }
+
+  .rail-panel-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rail-panel-header-actions,
+  .llm-header-controls {
+    display: flex;
+    align-items: center;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  // Use the shared Code/Visual editor switch, not custom tab buttons.
+  .llm-mode-switch {
+    flex: none;
+    margin: 0;
+
+    form, fieldset {
+      margin: 0;
+    }
+
+    .toggle-switch {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+
+    .toggle-switch-label {
+      white-space: nowrap;
+    }
+  }
+
+  .llm-header-chat-actions {
+    display: inline-flex;
+
+    &:empty { display: none; }
+  }
+}
+
+.llm-chat-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.llm-chat-container {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--content-primary-themed);
+
+  .conversation-content {
+    min-height: 100%;
+  }
+
+  .conversation {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    font-size: var(--font-size-02);
+    line-height: var(--line-height-03);
+    overflow-y: hidden;
+    position: relative;
+  }
+
+  .workbench-message {
+    align-items: flex-end;
+    display: flex;
+    justify-content: flex-end;
+    overflow-x: hidden;
+    width: 100%;
+  }
+
+  .workbench-message h1,
+  .workbench-message h2,
+  .workbench-message h3,
+  .workbench-message h4,
+  .workbench-message h5,
+  .workbench-message h6 {
+    color: inherit;
+    margin-top: .5em;
+  }
+
+  .workbench-message h1 {
+    font-size: var(--font-size-05);
+    line-height: var(--line-height-04);
+  }
+
+  .workbench-message h2 {
+    font-size: var(--font-size-04);
+    line-height: var(--line-height-03);
+  }
+
+  .workbench-message h3 {
+    font-size: var(--font-size-03);
+    line-height: var(--line-height-02);
+  }
+
+  .workbench-message h4,
+  .workbench-message h5,
+  .workbench-message h6 {
+    font-size: var(--font-size-02);
+    line-height: var(--line-height-01);
+  }
+
+  .workbench-message code {
+    color: var(--content-secondary-themed);
+    font-size: 1em;
+  }
+
+  .workbench-message.from-assistant {
+    justify-content: flex-start;
+  }
+
+  .workbench-message.from-assistant .workbench-message-content {
+    padding: var(--spacing-06) 0;
+    width: 100%;
+  }
+
+  .workbench-message.from-user .workbench-message-content {
+    background-color: var(--bg-secondary-themed);
+    border-radius: var(--border-radius-medium);
+    color: var(--content-primary-themed);
+    max-width: 80%;
+    padding: var(--spacing-04) var(--spacing-06);
+  }
+
+  .workbench-message.from-user .workbench-message-content>p {
+    margin: 0;
+  }
+
+  .workbench-message-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-03);
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .workbench-message-content pre {
+    font-size: var(--font-size-01);
+    line-height: var(--line-height-01);
+    margin-bottom: 0;
+    white-space: pre-wrap;
+  }
+
+  .workbench-message-content p {
+    margin-bottom: 0;
+  }
+
+  .workbench-message-content p+p {
+    margin-top: .5em;
+  }
+
+  .workbench-message-content ol,
+  .workbench-message-content ul {
+    padding-left: 1rem;
+  }
+
+  .reasoning {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .reasoning-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    margin: 0;
+    padding: 0;
+  }
+
+  .reasoning-label {
+    align-items: center;
+    color: var(--content-placeholder-themed);
+    display: flex;
+  }
+
+  .reasoning-label-text {
+    font-size: var(--font-size-01);
+    line-height: var(--line-height-02);
+  }
+
+  .reasoning-label .material-symbols,
+  .reasoning-label .reasoning-label-text {
+    vertical-align: middle;
+  }
+
+  .reasoning-content {
+    color: var(--content-placeholder-themed);
+    font-size: var(--font-size-01);
+    line-height: var(--line-height-02);
+    padding: var(--spacing-01);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .workbench-message-content .message-content pre,
+  .llm-chat-file-source,
+  .llm-insertion-source {
+    border: 1px solid var(--border-primary-themed);
+    border-radius: var(--border-radius-base);
+    font-size: var(--font-size-01);
+    line-height: var(--line-height-01);
+    margin-bottom: var(--spacing-04);
+    margin-top: var(--spacing-04);
+    padding: var(--spacing-04);
+    position: relative;
+  }
+
+  .llm-edit-proposal .llm-compile-fix-diff-line:not(.llm-compile-fix-diff-line-added) ins {
+    background-color: var(--green-10);
+    color: var(--green-70);
+    text-decoration: none;
+  }
+
+  .workbench-diff-counts {
+    display: inline-flex;
+    font-variant-numeric: tabular-nums;
+    gap: var(--spacing-02);
+    margin-left: auto;
+  }
+
+  .workbench-diff-counts span:first-child {
+    color: var(--green-50);
+  }
+
+  .workbench-diff-counts span:nth-child(2) {
+    color: var(--red-50);
+  }
+
+  .workbench-code-diff-actions {
+    padding-bottom: var(--spacing-04);
+    padding-top: var(--spacing-02);
+  }
+
+  // Match the conversation text and keep proposal actions compact.
+  .workbench-code-diff-actions .btn {
+    font-size: var(--font-size-02);
+    line-height: var(--line-height-02);
+    padding: var(--spacing-01) var(--spacing-03);
+    min-height: 0;
+  }
+
+  .workbench-code-suggestion {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-02);
+    margin-bottom: var(--spacing-04);
+    margin-top: var(--spacing-04);
+  }
+
+  .tool-use {
+    font-size: var(--font-size-01);
+    line-height: var(--line-height-02);
+  }
+
+  .tool-use .tool-header {
+    color: var(--content-placeholder-themed);
+    font-size: var(--font-size-01);
+  }
+
+  .workbench-prompt-input {
+    border-radius: var(--border-radius-base);
+    margin: var(--spacing-02);
+    outline: 1px solid var(--border-divider-themed);
+    padding-bottom: var(--spacing-04);
+    position: relative;
+  }
+
+  .workbench-prompt-input:has(textarea:focus-within) {
+    box-shadow: var(--blue-30) 0 0 0 2px;
+    outline-color: var(--border-active-themed);
+  }
+
+  .workbench-prompt-input-textarea {
+    border: none;
+    caret-color: var(--content-primary-themed);
+    color: var(--content-primary-themed);
+    font-size: var(--font-size-02);
+    max-height: 220px;
+    min-height: 32px;
+    resize: none;
+  }
+
+  .workbench-prompt-input-textarea:focus {
+    color: var(--content-primary-themed);
+  }
+
+  .workbench-prompt-input-textarea:focus-within {
+    box-shadow: none;
+  }
+
+  .workbench-attachment {
+    background-color: var(--bg-secondary-themed);
+    border-radius: var(--border-radius-base);
+  }
+
+  .conversation-footer .btn-ghost {
+    --bs-btn-disabled-bg: transparent;
+  }
+
+  // Local layout glue for the existing native controls and document proposals.
+  .llm-jump-end {
+    position: absolute;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    bottom: 0.75rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    color: var(--content-primary-themed);
+    background-color: var(--bg-primary-themed, var(--bs-body-bg));
+    border: 1px solid var(--border-primary-themed);
+  }
+
+  .llm-chat-scroll {
+    height: 100%;
+    width: 100%;
+    overflow: auto;
+    overflow-anchor: none;
+  }
+
+  .llm-chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-02);
+    min-width: 0;
+  }
+
+  .llm-chat-header {
+    display: flex;
+    justify-content: flex-end;
+    flex: none;
+  }
+
+  .llm-chat-welcome {
+    width: 100%;
+    max-width: 27rem;
+    margin: auto;
+    padding: var(--spacing-04);
+    gap: var(--spacing-04);
+    text-align: start;
+    color: var(--content-primary-themed);
+    font-size: var(--font-size-02);
+    line-height: var(--line-height-02);
+
+    h3 {
+      margin: 0;
+      font-size: var(--font-size-03);
+      line-height: var(--line-height-03);
+      font-weight: 600;
+      color: inherit;
+    }
+
+    .llm-welcome-icon {
+      flex: none;
+      font-size: var(--font-size-05);
+      color: var(--content-secondary-themed);
+    }
+
+    .llm-welcome-capabilities {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      text-align: start;
+      width: 100%;
+
+      li {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--spacing-03);
+      }
+
+      .material-symbols {
+        flex: none;
+        font-size: var(--font-size-03);
+        line-height: var(--line-height-02);
+        color: var(--content-secondary-themed);
+      }
+    }
+
+    .llm-welcome-hint {
+      margin: 0;
+      text-align: start;
+      font-size: var(--font-size-01);
+      color: var(--content-secondary-themed);
+    }
+  }
+
+  .workbench-message-content > small {
+    color: var(--content-secondary-themed);
+    overflow-wrap: anywhere;
+  }
+
+  .message-content {
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    pre {
+      max-width: 100%;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+
+    table {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      border: 1px solid var(--border-divider-themed);
+      padding: var(--spacing-02);
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+
+    blockquote {
+      border-inline-start: 2px solid var(--border-divider-themed);
+      padding-inline-start: var(--spacing-04);
+      color: var(--content-secondary-themed);
+    }
+  }
+
+  .from-user .message-content {
+    white-space: pre-wrap;
+  }
+
+  .llm-reasoning-summary {
+    min-width: 0;
+    width: 100%;
+
+    summary {
+      list-style: none;
+      &::-webkit-details-marker { display: none; }
+    }
+
+    .llm-reasoning-chevron {
+      flex: none;
+      transition: transform 0.2s;
+      transform: rotate(-90deg);
+    }
+
+    &[open] .llm-reasoning-chevron {
+      transform: rotate(0);
+    }
+  }
+
+  .reasoning-label:hover {
+    color: var(--content-primary-themed);
+  }
+
+  .llm-message-loading {
+    gap: var(--spacing-02);
+    font-size: var(--font-size-01);
+    width: 100%;
+    > .llm-reasoning-summary { flex: 1; min-width: 0; }
+    .llm-stop-button { margin-inline-start: auto; align-self: flex-start; }
+  }
+
+  .llm-document-activity {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-03);
+    min-width: 0;
+    width: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .llm-request-hourglass {
+      animation: llm-request-pulse 1.4s ease-in-out infinite;
+    }
+  }
+
+  @keyframes llm-request-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  .llm-insertion-step {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-02);
+    color: var(--content-placeholder-themed);
+    overflow-wrap: anywhere;
+    .material-symbols, svg { flex: none; }
+    .llm-activity-icon { align-self: flex-start; margin-top: 2px; }
+    code { color: var(--content-placeholder-themed); }
+  }
+
+  .llm-edit-proposal, .llm-insertion-card {
+    min-width: 0;
+    width: 100%;
+    color: var(--content-primary-themed);
+  }
+
+  .llm-proposal-batch {
+    min-width: 0;
+
+    .llm-proposal-explanation {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .llm-edit-proposal + .llm-edit-proposal {
+      border-top: 1px solid var(--border-divider-themed);
+      padding-top: var(--spacing-04);
+    }
+  }
+
+  .llm-edit-proposal {
+    .llm-proposal-heading, footer {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--spacing-02);
+    }
+
+    .llm-proposal-heading strong {
+      min-width: 0;
+      flex: 1;
+      font-weight: 400;
+      overflow-wrap: anywhere;
+    }
+
+    .llm-proposal-status {
+      margin-inline-start: auto;
+      color: var(--content-primary-themed);
+
+      &[data-status='pending'], &[data-status='partial'] { color: var(--content-danger-themed, var(--red-50)); }
+      &[data-status='applied'] { color: var(--content-positive-themed, var(--green-50)); }
+    }
+
+    .llm-proposal-document {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--spacing-03);
+
+      .llm-proposal-heading { margin-bottom: var(--spacing-02); }
+    }
+
+    .llm-proposal-diff {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-03);
+      min-width: 0;
+    }
+
+    .llm-compile-fix-diff {
+      background-color: var(--bg-primary-themed);
+      border: 1px solid var(--border-primary-themed);
+      border-radius: var(--border-radius-base);
+      padding: var(--spacing-06);
+    }
+
+    .llm-compile-fix-diff-line {
+      display: grid;
+      grid-template-columns: minmax(3ch, max-content) minmax(0, 1fr);
+      align-items: start;
+      font-size: var(--font-size-01);
+      line-height: var(--line-height-01);
+      code {
+        min-width: 0;
+        color: var(--content-primary-themed);
+      }
+    }
+
+    .llm-compile-fix-gutter {
+      border-right: 1px solid var(--border-divider-themed);
+      min-width: 5ch;
+      padding-right: var(--spacing-04);
+      text-align: right;
+    }
+
+    // Preserve the existing red/green whole-line diff, not the upstream
+    // word-level diff algorithm. Compile-error cards outside chat are untouched.
+    .llm-compile-fix-diff-line-added {
+      code, .llm-compile-fix-gutter, ins { color: inherit; }
+    }
+
+    .llm-compile-fix-diff-line-removed {
+      code, .llm-compile-fix-gutter, del { color: inherit; }
+    }
+
+    .llm-diff-toggle {
+      margin-inline-end: auto;
+      text-decoration: none;
+    }
+  }
+
+  .llm-chat-file-source, .llm-insertion-source {
+    max-height: 24rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    code { color: inherit; }
+  }
+
+  .llm-chat-filename {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-02);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    .material-symbols { flex: none; }
+    span { min-width: 0; }
+  }
+
+  .llm-attachment-preview {
+    max-height: min(35vh, 24rem);
+    overflow: auto;
+
+    pre, .llm-compile-fix-diff {
+      flex-shrink: 0;
+      max-height: none;
+      overflow: visible;
+      margin: 0;
+    }
+  }
+
+  .conversation-footer {
+    flex: none;
+    min-width: 0;
+  }
+
+  .llm-chat-input-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-02);
+    min-width: 0;
+  }
+
+  .llm-chat-textarea {
+    background: transparent;
+    min-width: 0;
+    overflow: auto;
+    &::placeholder { color: var(--content-placeholder-themed); }
+
+    // Chromium 138 can leave the textarea read-only after a reply unless
+    // its inner editor lays out again when the disabled state changes.
+    &:disabled { font-kerning: none; }
+  }
+
+  .llm-chat-composer-actions {
+    // Equal side columns keep the model centered even with two tools on the left.
+    --action-size: 2rem;
+    --tools-width: var(--action-size);
+
+    &:has(.llm-web-search-toggle) {
+      --tools-width: calc(2 * var(--action-size) + var(--spacing-02));
+    }
+
+    display: grid;
+    grid-template-columns: var(--tools-width) minmax(0, 1fr) var(--tools-width);
+    align-items: center;
+    gap: var(--spacing-02);
+
+    .icon-button {
+      width: var(--action-size);
+      height: var(--action-size);
+      padding: 0;
+    }
+
+    .llm-chat-send-button { justify-self: end; }
+    .llm-web-search-toggle[aria-pressed='false'] {
+      color: var(--content-placeholder-themed);
+    }
+  }
+
+  .llm-chat-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-02);
+  }
+
+  .llm-chat-model-controls {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .llm-model-selector {
+    min-width: 0;
+    max-width: 100%;
+
+    .llm-model-toggle {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      gap: var(--spacing-02);
+      font-size: var(--font-size-01);
+
+      .text-truncate { min-width: 0; }
+      &::after { flex: none; }
+    }
+
+    .dropdown-toggle {
+      border-radius: var(--border-radius-base);
+    }
+    .dropdown-menu {
+      max-width: min(22rem, 80vw);
+      max-height: 16rem;
+      overflow-y: auto;
+    }
+
+    .dropdown-item {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .llm-selection-chip {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    max-width: 100%;
+    min-width: 0;
+    gap: var(--spacing-02);
+    padding: var(--spacing-01) var(--spacing-02);
+    font-size: var(--font-size-01);
+    color: var(--content-primary-themed);
+
+    span:not(.material-symbols) {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    button {
+      display: inline-flex;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: inherit;
+    }
+    .material-symbols { flex: none; font-size: 1rem; }
+  }
+
+  .llm-action-button, .llm-stop-button, .llm-chat-tools .icon-button, .llm-chat-send-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  // Upstream's default IDE theme uses the dark rail palette. Keep the
+  // corresponding workbench colors without affecting the light IDE theme.
+  [data-theme='default'] & {
+    --link-color: var(--link-color-dark);
+    --link-hover-color: var(--link-hover-color-dark);
+    --link-visited-color: var(--link-visited-color-dark);
+
+    .conversation-footer .btn-ghost,
+    .llm-chat-header .btn-ghost,
+    .llm-message-loading .btn-ghost,
+    .workbench-code-diff-actions .btn-ghost {
+      --bs-btn-bg: transparent;
+      --bs-btn-disabled-bg: transparent;
+    }
+
+    .llm-edit-proposal .llm-compile-fix-diff-line:not(.llm-compile-fix-diff-line-added) ins {
+      background-color: var(--green-70);
+      color: var(--white);
+    }
+    .llm-edit-proposal .llm-compile-fix-diff-line-removed,
+    .workbench-diff-counts span:nth-child(2) { color: var(--red-30); }
+  }
+}
+
+.llm-stream-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.llm-search-sources {
+  font-size: 0.875em;
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+
+  ul {
+    padding-inline-start: 1.25rem;
+    margin-bottom: 0;
+  }
+}

@@ -1,0 +1,35 @@
+.llm-selection-diff {
+  .diff-container {
+    padding: 0.7rem;
+    margin: 0.55rem 0;
+    max-height: 40vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--border-primary-themed, #738094);
+    border-radius: 5px;
+    font: 0.88em/1.5 var(--font-family-monospace, monospace);
+    ins {
+      background: color-mix(
+        in srgb,
+        var(--content-positive-themed) 40%,
+        transparent
+      );
+      color: inherit;
+      text-decoration: none;
+    }
+    del {
+      background: color-mix(
+        in srgb,
+        var(--content-danger-themed) 30%,
+        transparent
+      );
+      color: var(--content-danger-themed);
+      text-decoration: line-through;
+    }
+    .diff-separator {
+      color: var(--content-secondary);
+      text-align: center;
+    }
+  }
+}

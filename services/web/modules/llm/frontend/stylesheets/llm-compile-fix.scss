@@ -1,0 +1,288 @@
+// Chat proposals and the Error Assistant share the diff renderer.
+.llm-compile-fix-diff {
+  max-height: 35vh;
+  overflow: auto;
+  padding: 0 var(--spacing-03);
+  font-family: var(--font-family-monospace, monospace);
+}
+
+.llm-compile-fix-diff-group {
+  padding: var(--spacing-02) 0;
+  &:empty {
+    display: none;
+  }
+  & + &:not(:empty) {
+    border-top: 1px solid var(--border-divider-themed);
+  }
+}
+
+.llm-compile-fix-diff-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-03);
+  code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: inherit;
+    font: inherit;
+  }
+  ins,
+  del {
+    color: inherit;
+    text-decoration: none;
+  }
+  ins {
+    background: color-mix(
+      in srgb,
+      var(--content-positive-themed) 32%,
+      transparent
+    );
+  }
+  del {
+    background: color-mix(
+      in srgb,
+      var(--content-danger-themed) 32%,
+      transparent
+    );
+  }
+}
+
+.llm-compile-fix-gutter {
+  flex: none;
+  white-space: pre;
+  user-select: none;
+  color: var(--content-secondary-themed);
+}
+
+// Whole-line document proposals use the same colors as their +/− counts.
+// Keep the word-level highlighting for compile-error suggestions.
+.llm-compile-fix-diff-line-removed {
+  color: var(--content-danger-themed, #c1494d);
+}
+
+.llm-compile-fix-diff-line-added {
+  color: var(--content-positive-themed, #21834d);
+}
+
+.llm-compile-fix-diff-line-removed,
+.llm-compile-fix-diff-line-added {
+  .llm-compile-fix-gutter {
+    color: inherit;
+  }
+  ins,
+  del {
+    background: none;
+  }
+}
+
+// Keep the log viewer's typography and word highlights local to the assistant.
+.llm-compile-fix {
+  position: relative;
+  margin-top: var(--spacing-04);
+  padding: var(--spacing-04);
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border-active-themed);
+  border-radius: var(--border-radius-base);
+  background: var(--bg-primary-themed);
+  color: var(--content-primary-themed);
+  font-size: 110%;
+
+  @media (forced-colors: none) {
+    border-color: transparent;
+    background:
+      linear-gradient(var(--bg-primary-themed), var(--bg-primary-themed)) padding-box,
+      var(--premium-gradient-themed, var(--border-active-themed)) border-box;
+  }
+
+  p {
+    margin: var(--spacing-04) 0;
+    font-size: var(--font-size-02);
+  }
+
+  &[aria-busy='true'] p {
+    margin: 0;
+  }
+
+  .llm-compile-fix-explanation {
+    margin: var(--spacing-06) 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', var(--font-sans);
+    white-space: pre-wrap;
+
+    code {
+      background-color: var(--bg-tertiary-themed);
+      color: var(--content-primary-themed);
+      border-radius: var(--spacing-02);
+      line-height: 0;
+      padding: var(--spacing-01);
+    }
+  }
+
+  .llm-compile-fix-note {
+    color: var(--content-secondary-themed);
+    font-size: var(--font-size-01);
+  }
+
+  .llm-compile-fix-diff {
+    padding: 0 var(--spacing-04);
+  }
+
+  .llm-compile-fix-diff-group {
+    padding: var(--spacing-04) 0;
+  }
+
+  .llm-compile-fix-diff-line {
+    align-items: center;
+    gap: var(--spacing-04);
+    min-height: 1lh;
+
+    code {
+      min-width: 0;
+      background: transparent;
+      padding: 0;
+    }
+
+    ins,
+    del {
+      color: var(--content-primary-dark);
+    }
+
+    ins {
+      background-color: var(--bg-accent-01);
+    }
+
+    del {
+      background-color: var(--bg-danger-01);
+    }
+  }
+
+  .llm-compile-fix-gutter {
+    color: inherit;
+    word-spacing: calc(var(--spacing-04) - 1ch);
+  }
+}
+
+.llm-fix-heading,
+.llm-fix-code-heading,
+.llm-compile-fix-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-04);
+}
+
+.llm-fix-heading {
+  justify-content: space-between;
+  gap: var(--spacing-02);
+  font-size: var(--font-size-02);
+
+  strong {
+    margin-inline-start: auto;
+    color: var(--content-positive-themed);
+  }
+}
+
+.log-entry-header-actions .llm-compile-fix-stars .material-symbols,
+.llm-fix-code-heading > .material-symbols,
+.llm-fix-heading > span {
+  color: var(--content-info-themed);
+
+  @media (forced-colors: none) {
+    background: var(--premium-gradient-themed, var(--content-info-themed));
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.log-entry-header-actions .llm-compile-fix-stars .material-symbols,
+.llm-fix-code-heading > .material-symbols {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.llm-fix-hint {
+  display: flex;
+  gap: var(--spacing-04);
+  margin: var(--spacing-04) 0;
+  padding: var(--spacing-04);
+  font-size: var(--font-size-01);
+  border: 1px solid #ddd;
+  border-radius: var(--border-radius-base);
+}
+
+.llm-compile-fix-code {
+  overflow: hidden;
+  border: 1px solid var(--border-divider-themed);
+  border-radius: var(--border-radius-base);
+  font-family: 'DM Mono', monospace;
+  font-feature-settings: 'ss05';
+  font-size: var(--font-size-01);
+  font-weight: 500;
+
+  & + & {
+    margin-top: var(--spacing-04);
+  }
+
+  .llm-compile-fix-diff {
+    font-family: inherit;
+  }
+}
+
+.llm-fix-code-heading {
+  background-color: var(--bg-secondary-themed);
+  padding: var(--spacing-03) var(--spacing-04);
+
+  strong {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: inherit;
+    line-height: var(--line-height-01);
+  }
+
+  .btn {
+    --bs-btn-color: var(--content-primary-themed);
+    --bs-btn-bg: transparent;
+    --bs-btn-border-width: 0;
+    --bs-btn-hover-color: var(--content-primary-themed);
+    --bs-btn-hover-bg: var(--bg-tertiary-themed);
+    --bs-btn-active-color: var(--content-primary-themed);
+    --bs-btn-active-bg: var(--bg-tertiary-themed);
+
+    margin-inline-start: auto;
+    gap: var(--spacing-02);
+  }
+}
+
+.llm-compile-fix-actions {
+  justify-content: flex-end;
+  margin: var(--spacing-06) 0 var(--spacing-02);
+  color: var(--content-secondary-themed);
+  font-size: var(--font-size-01);
+
+  .llm-fix-refresh {
+    margin-inline-end: auto;
+    padding: 0;
+    color: inherit;
+    background: none;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--bg-tertiary-themed);
+      color: var(--content-primary-themed);
+    }
+  }
+}
+
+.llm-last-fix {
+  .llm-last-fix-toggle {
+    min-width: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    text-align: start;
+  }
+
+  .log-entry-header-text {
+    color: var(--content-primary-themed);
+  }
+}

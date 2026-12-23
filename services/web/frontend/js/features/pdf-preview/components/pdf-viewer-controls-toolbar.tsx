@@ -10,6 +10,7 @@ import { useCommandProvider } from '@/features/ide-react/hooks/use-command-provi
 import { useTranslation } from 'react-i18next'
 import { useLayoutContext } from '@/shared/context/layout-context'
 import { PdfHybridThemeButton } from './pdf-hybrid-theme-button'
+import PdfLayoutReviewButton from '../../../../../modules/llm/frontend/js/components/pdf-layout-review-button'
 
 type PdfViewerControlsToolbarProps = {
   requestPresentationMode: () => void
@@ -98,6 +99,7 @@ function PdfViewerControlsToolbar({
 
   return createPortal(
     <div className="pdfjs-viewer-controls" ref={pdfControlsRef}>
+      {!editorOnly && <PdfLayoutReviewButton page={page} />}
       <InnerControlsComponent
         requestPresentationMode={requestPresentationMode}
         setZoom={setZoom}

@@ -41,6 +41,7 @@ function LogEntryHeader({
   onToggleCollapsed,
   id,
   logEntry,
+  onShowDetails,
   actionButtonsOverride,
   openCollapseIconOverride,
 }: {
@@ -54,6 +55,7 @@ function LogEntryHeader({
   onToggleCollapsed: () => void
   id?: string
   logEntry?: LogEntryData
+  onShowDetails?: (content: React.ReactNode) => void
   actionButtonsOverride?: React.ReactNode
   openCollapseIconOverride?: string
 }) {
@@ -193,7 +195,12 @@ function LogEntryHeader({
             </OLTooltip>
           )}
           {actionComponents.map(({ import: { default: Component }, path }) => (
-            <Component key={path} logEntry={logEntry} id={id} />
+            <Component
+              key={path}
+              logEntry={logEntry}
+              id={id}
+              onShowDetails={onShowDetails}
+            />
           ))}
         </div>
       )}

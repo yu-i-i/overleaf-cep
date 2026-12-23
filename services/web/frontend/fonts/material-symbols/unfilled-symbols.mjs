@@ -9,6 +9,7 @@ export default /** @type {const} */ ([
   'add_moderator',
   'arrow_back_ios_new',
   'arrow_circle_up',
+  'auto_awesome',
   'auto_delete',
   'autorenew',
   'block',

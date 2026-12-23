@@ -13,6 +13,7 @@ const pdfLogEntryComponents = importOverleafModules(
 }[]
 
 export default function PdfLogEntryContent({
+  children,
   rawContent,
   formattedContent,
   extraInfoURL,
@@ -21,6 +22,7 @@ export default function PdfLogEntryContent({
   alwaysExpandRawContent = false,
   className,
 }: {
+  children?: React.ReactNode
   rawContent?: string
   formattedContent?: React.ReactNode
   extraInfoURL?: string | null
@@ -51,6 +53,8 @@ export default function PdfLogEntryContent({
             <Component key={path} index={index} logEntry={logEntry} />
           )
         )}
+
+      {children}
 
       {rawContent && (
         <PdfLogEntryRawContent

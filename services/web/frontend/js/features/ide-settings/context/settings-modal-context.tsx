@@ -318,6 +318,12 @@ export const SettingsModalProvider: FC<React.PropsWithChildren> = ({
       },
 
       {
+        key: 'llm_ai_settings',
+        title: t('llm_ai_settings'),
+        icon: 'auto_awesome',
+        href: '/user/llm-settings',
+      },
+      {
         key: 'account_settings',
         title: t('account_settings'),
         icon: 'settings',

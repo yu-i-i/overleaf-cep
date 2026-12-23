@@ -75,6 +75,10 @@ export function ControlledLogEntry({
   collapsed: boolean
   setCollapsed: Dispatch<SetStateAction<boolean>>
 }) {
+  const [details, setDetails] = useState<{
+    entry: LogEntryData
+    content: React.ReactNode
+  }>()
   if (ruleId && HumanReadableLogsHints[ruleId]) {
     const hint = HumanReadableLogsHints[ruleId]
     formattedContent = hint.formattedContent(contentDetails)
@@ -99,6 +103,12 @@ export function ControlledLogEntry({
         onToggleCollapsed={() => setCollapsed(collapsed => !collapsed)}
         id={id}
         logEntry={logEntry}
+        onShowDetails={content => {
+          if (logEntry) {
+            setDetails({ entry: logEntry, content })
+            setCollapsed(false)
+          }
+        }}
         actionButtonsOverride={actionButtonsOverride}
         openCollapseIconOverride={openCollapseIconOverride}
       />
@@ -113,7 +123,9 @@ export function ControlledLogEntry({
         extraInfoURL={extraInfoURL}
         index={index}
         logEntry={logEntry}
-      />
+      >
+        {details && details.entry === logEntry && details.content}
+      </PdfLogEntryContent>
     </div>
   )
 }

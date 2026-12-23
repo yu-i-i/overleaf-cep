@@ -1,0 +1,231 @@
+.llm-settings {
+  max-width: 1060px;
+  margin: 0 auto;
+}
+
+.llm-settings-header {
+  margin-bottom: 2rem;
+
+  &-title {
+    margin-bottom: 0.5rem;
+  }
+
+  &-desc {
+    color: var(--content-secondary, #6c757d);
+    margin: 0;
+  }
+}
+
+.llm-settings-section {
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color-01, #dee2e6);
+  background-color: var(--bg-light-primary, #fff);
+  margin-bottom: 1.25rem;
+
+  &-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  &-desc {
+    color: var(--content-secondary, #6c757d);
+    font-size: 0.875rem;
+    margin-bottom: 1.25rem;
+  }
+
+  &-body {
+    border: 1px solid var(--border-color-01, #dee2e6);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .dropdown {
+    width: 100%;
+  }
+  .dropdown-toggle {
+    width: 100%;
+    font-size: var(--font-size-03);
+    font-weight: 100;
+    border: 1px solid var(--border-primary);
+    border-radius: var(--bs-border-radius);
+    padding: 0.4rem 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+
+    &::after {
+      margin-left: auto;
+    }
+  }
+  .dropdown-menu {
+    width: 100%;
+    .dropdown-item {
+      font-size: var(--font-size-03);
+    }
+  }
+}
+
+.llm-settings-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  scroll-margin-top: 1rem;
+}
+
+.llm-settings-override {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.llm-settings-sidebar {
+  position: sticky;
+  top: 1rem;
+  min-width: 0;
+}
+
+.llm-settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.llm-settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--content-primary);
+  text-align: start;
+  font: inherit;
+
+  &:hover {
+    background: var(--bg-light-secondary);
+  }
+
+  &[aria-current='true'] {
+    background: var(--bg-light-secondary);
+    box-shadow: inset 3px 0 var(--bg-accent-01);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bg-accent-01);
+    outline-offset: 2px;
+  }
+}
+
+.llm-settings-sidebar-actions {
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.llm-settings-save {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+
+.llm-settings-content {
+  min-width: 0;
+
+  [data-llm-section][hidden] {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .llm-settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .llm-settings-sidebar {
+    position: static;
+  }
+
+  .llm-settings-nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+}
+
+.llm-model-checklist {
+  border: 1px solid var(--border-color-01);
+  border-radius: 6px;
+  overflow: hidden;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.625rem 1rem;
+    cursor: pointer;
+
+    + label {
+      border-top: 1px solid var(--border-color-01);
+    }
+
+    input {
+      flex-shrink: 0;
+      accent-color: var(--bg-accent-01);
+    }
+
+    span {
+      font-family: monospace;
+      font-size: 0.875rem;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+.llm-reasoning-group,
+.llm-limit-group {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+
+  legend {
+    float: none;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+}
+
+.llm-reasoning-row,
+.llm-limit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--llm-control-width, minmax(11rem, 38%));
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border-color-01, #dee2e6);
+
+  label {
+    margin: 0;
+  }
+
+  @media (max-width: 575px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.llm-limit-row {
+  --llm-control-width: 8.5rem;
+
+  .llm-settings-section-desc {
+    display: block;
+    margin-bottom: 0;
+  }
+}

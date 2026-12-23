@@ -275,6 +275,17 @@ export const UserSchema = new Schema(
       us: { type: String },
       uk: { type: String },
     },
+    // LLM settings use the same configuration shape as the site document.
+    llm: {
+      type: new Schema({
+        useOwnSettings: Boolean,
+        settings: Schema.Types.Mixed,
+        selectedModel: String,
+        revision: Number,
+      }, { _id: false }),
+      select: false,
+      default: undefined,
+    },
   },
   { minimize: false }
 )
