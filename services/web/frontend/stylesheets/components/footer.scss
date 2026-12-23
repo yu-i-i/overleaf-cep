@@ -73,7 +73,7 @@ $footer-width-delta: 320px;
     }
 
     .website-redesign-fat-footer,
-    .website-redesign .fat-footer {
+    .fat-footer {
       @include footer-dark;
       @include socials-dark;
     }
