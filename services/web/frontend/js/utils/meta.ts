@@ -217,6 +217,7 @@ export interface Meta {
   'ol-legacyEditorThemes': { name: string; dark: boolean }[]
   'ol-libraryView': 'library' | 'trashed'
   'ol-licenseQuantity'?: number
+  'ol-livePreviewEnabled'?: boolean
   'ol-loadingText': string
   'ol-localIndividualPlans': LocalIndividualPlans
   'ol-managedGroupSubscriptions': ManagedGroupSubscription[]

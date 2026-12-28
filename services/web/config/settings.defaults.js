@@ -1049,6 +1049,10 @@ module.exports = {
         __dirname,
         '../modules/llm/frontend/js/extensions/llm-inline-completion'
       ),
+      Path.resolve(
+        __dirname,
+        '../modules/live-preview/frontend/js/extensions/live-preview-edits.ts'
+      ),
     ],
     sourceEditorVisualExtensions: [],
     sourceEditorComponents: [
@@ -1066,6 +1070,18 @@ module.exports = {
     pdfLogEntryComponents: [],
     pdfLogEntriesComponents: [],
     pdfPreviewPromotions: [],
+    pdfPreviewViewers: [
+      Path.resolve(
+        __dirname,
+        '../modules/live-preview/frontend/js/components/live-preview-viewer.tsx'
+      ),
+    ],
+    pdfCompileButtonDropdownItems: [
+      Path.resolve(
+        __dirname,
+        '../modules/live-preview/frontend/js/components/live-preview-dropdown-items.tsx'
+      ),
+    ],
     diagnosticActions: [],
     sourceEditorCompletionSources: [],
     sourceEditorSymbolPalette: [
@@ -1332,6 +1348,7 @@ module.exports = {
     'project-inspection',
     'bib-editor',
     'llm',
+    'live-preview',
   ],
   viewIncludes: {},
 
