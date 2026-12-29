@@ -25,6 +25,9 @@ export type SessionFile = {
   id?: string
 }
 
+/** Client-side bound for the engine's TeX error excerpt. */
+const MAX_TEX_ERROR_CHARS = 4096
+
 export type SessionState = {
   /** `suspended`: the server closed the session (idle or evicted). It reopens on visible demand. */
   status: 'connecting' | 'ready' | 'error' | 'replaced' | 'suspended'
@@ -44,6 +47,9 @@ export type SessionState = {
   /** An `invalidated` event was seen and no newer `state` has arrived. */
   invalidated: boolean
   error?: string
+  /** The engine stopped on a TeX error. `texError` is the log excerpt (text, not HTML). Cleared by the next `state` without it. */
+  texStopped?: boolean
+  texError?: string
   /** Set with `error` when the server refused to start a session because of a limit (see {@link LIMIT_CODES}). */
   errorCode?: LimitCode
   /** The last /aux request failed upstream (not merely absent files). */
@@ -612,6 +618,11 @@ export class TexpressoSession {
             : undefined,
         invalidated: false,
         error: undefined,
+        texStopped: data.stopped === true ? true : undefined,
+        texError:
+          data.stopped === true && typeof data.texError === 'string'
+            ? data.texError.slice(0, MAX_TEX_ERROR_CHARS)
+            : undefined,
       })
     })
     on('invalidated', data => {

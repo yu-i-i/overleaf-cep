@@ -265,6 +265,97 @@ describe('TeXpresso preview (streaming)', function () {
     expect(document.querySelector('svg.texpresso, script')).to.equal(null)
   })
 
+  describe('TeX error of a stopped engine', function () {
+    const texError =
+      "! LaTeX Error: File `revtex9-9.cls' not found.\n\nType X to quit"
+
+    it('replaces the starting message when the engine stops before a page', async function () {
+      renderPreview()
+      setSwitch(true)
+      await waitFor(() => expect(FakeEventSource.instances).to.have.length(1))
+      screen.getByText('Starting TeXpresso preview…')
+      emitState({
+        revision: 1,
+        sequence: 0,
+        pageCount: 0,
+        complete: false,
+        stopped: true,
+        texError,
+      })
+      await screen.findByText('TeX stopped with an error:')
+      expect(screen.getByTestId('texpress-tex-error').textContent).to.equal(
+        texError
+      )
+      screen.getByText(/Use Recompile or the compile logs/)
+      expect(screen.queryByText('Starting TeXpresso preview…')).to.equal(null)
+    })
+
+    it('renders the error as text, not HTML', async function () {
+      renderPreview()
+      setSwitch(true)
+      await waitFor(() => expect(FakeEventSource.instances).to.have.length(1))
+      emitState({
+        revision: 1,
+        sequence: 0,
+        pageCount: 0,
+        complete: false,
+        stopped: true,
+        texError: '! <img src=x onerror=alert(1)>',
+      })
+      const box = await screen.findByTestId('texpress-tex-error')
+      expect(box.querySelector('img')).to.equal(null)
+      expect(box.textContent).to.equal('! <img src=x onerror=alert(1)>')
+    })
+
+    it('keeps existing pages under a notice that the next state clears', async function () {
+      renderPreview()
+      setSwitch(true)
+      await waitFor(() => expect(FakeEventSource.instances).to.have.length(1))
+      emitState({ revision: 1, sequence: 0, pageCount: 2, complete: true })
+      await waitFor(() => screen.getByTestId('texpresso-page-0'))
+      act(() => {
+        es().emit('state', {
+          revision: 2,
+          sequence: 1,
+          pageCount: 0,
+          complete: false,
+          stopped: true,
+          texError,
+        })
+      })
+      await screen.findByTestId('texpress-tex-error')
+      screen.getByTestId('texpresso-page-0')
+      act(() => {
+        es().emit('state', {
+          revision: 3,
+          sequence: 2,
+          pageCount: 2,
+          complete: true,
+        })
+      })
+      await waitFor(() =>
+        expect(screen.queryByTestId('texpress-tex-error')).to.equal(null)
+      )
+      screen.getByTestId('texpresso-page-0')
+    })
+
+    it('says so when neither a page nor an error arrives within a minute', async function () {
+      const clock = sandbox.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout'],
+      })
+      renderPreview()
+      setSwitch(true)
+      expect(FakeEventSource.instances).to.have.length(1)
+      screen.getByText('Starting TeXpresso preview…')
+      act(() => {
+        clock.tick(60_000)
+      })
+      screen.getByText(/has not produced a page yet/)
+      expect(screen.queryByText('Starting TeXpresso preview…')).to.equal(null)
+      clock.restore()
+    })
+  })
+
   it('passes the dark flag when the PDF dark mode is on', async function () {
     darkMode = true
     renderPreview()

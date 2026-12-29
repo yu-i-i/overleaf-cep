@@ -380,22 +380,58 @@ async function streamingCheck(projectId, csrf, source) {
         )
         return null
       }
-      if (!/svg/.test(rr.headers.get('content-type') || '')) return 'raster' // PNG page (has no text layer)
+      // PNG page (has no text layer): the server serves PNG for an image page, a high vectorCost or a theme
+      if (!/svg/.test(rr.headers.get('content-type') || ''))
+        return { raster: true, text: '' }
       const attr = [...svg.matchAll(/data-text="([^"]*)"/g)]
         .map(m => m[1])
         .join('')
-      return (attr || svg.replace(/<[^>]+>/g, '')).replace(/\s+/g, '')
-    }
-    // text of the whole document; retries with the latest revision on 409 (stale/superseded) or empty pages
-    const textOf = async (rev, tries = 10) => {
-      for (let i = 0; i < tries; i++) {
-        const texts = []
-        for (let n = 0; n < 3; n++)
-          texts.push(await pageText(n, i === 0 ? rev : latestRev()))
-        if (texts.every(x => x)) return texts.join(' ')
-        await new Promise(res => setTimeout(res, 300))
+      return {
+        raster: false,
+        text: (attr || svg.replace(/<[^>]+>/g, '')).replace(/\s+/g, ''),
       }
-      return ''
+    }
+    // text of the whole document plus the 0-based numbers of the raster (PNG) pages; retries with the
+    // latest revision only on unreadable (null) pages (409 stale/superseded, errors). Raster pages are
+    // not retried: page 0 is always PNG, and the text of the vector pages is still usable.
+    let textChecks = 0 // text checks that actually ran (not skipped)
+    const textOf = async (rev, tries = 10) => {
+      let result = { text: '', rasterPages: [] }
+      for (let i = 0; i < tries; i++) {
+        const pages = []
+        for (let n = 0; n < 3; n++)
+          pages.push(await pageText(n, i === 0 ? rev : latestRev()))
+        const rasterPages = pages.flatMap((p, n) => (p?.raster ? [n] : []))
+        result = {
+          text: pages.map(p => (p && !p.raster ? p.text : '')).join(' '),
+          rasterPages,
+        }
+        if (pages.every(p => p)) return result
+        await new Promise(resolve => setTimeout(resolve, 300))
+      }
+      return result
+    }
+    // 0-based page holding the 1-based source line, from POST /forward; null when it cannot be determined
+    const pageOfLine = async line => {
+      if (line < 1) return null
+      const fr = await api('POST', '/forward', {
+        file: 'main.tex',
+        line,
+        column: 0,
+      })
+      const fj = await fr.json().catch(() => ({}))
+      return fr.ok && Number.isInteger(fj.page) ? fj.page : null
+    }
+    // first \cite in the source (1-based line, 0 when there is none)
+    const citeLine = lines.findIndex(l => /\\cite\{/.test(l)) + 1
+    // a text check is skipped only when the page it reads (page, from pageOfLine) came back as PNG
+    const textCheck = (ok, m, res, page) => {
+      if (!ok && page != null && res.rasterPages.includes(page))
+        return console.log(
+          `    SKIP ${m}: page ${page} served as PNG (no text layer)`
+        )
+      textChecks++
+      check(ok, m)
     }
     check(
       Boolean(lastCompile),
@@ -403,16 +439,20 @@ async function streamingCheck(projectId, csrf, source) {
     )
     if (lastCompile) {
       const before = await textOf(next.data.revision)
-      check(
-        before.includes(marker),
-        'streaming edit marker readable from the vector page text before /aux'
+      textCheck(
+        before.text.includes(marker),
+        'streaming edit marker readable from the vector page text before /aux',
+        before,
+        await pageOfLine(markerLine + 1)
       )
       console.log(
-        `    before /aux: citations ${JSON.stringify(before.match(/\[(\?|Gre93|1)\]/g))}`
+        `    before /aux: citations ${JSON.stringify(before.text.match(/\[(\?|Gre93|1)\]/g))}`
       )
-      check(
-        /\[\?\]/.test(before),
-        'before /aux the citation renders as [?] (BibTeX not run by the engine)'
+      textCheck(
+        /\[\?\]/.test(before.text),
+        'before /aux the citation renders as [?] (BibTeX not run by the engine)',
+        before,
+        await pageOfLine(citeLine)
       )
       r = await api('POST', '/aux', { buildId: 'not a build id' })
       check(
@@ -450,10 +490,15 @@ async function streamingCheck(projectId, csrf, source) {
         'complete state after aux restart',
         20000
       )
-      let text = ''
+      let text = { text: '', rasterPages: [] }
       for (let i = 0; i < 30; i++) {
         text = await textOf(latestRev())
-        if (text && !/\[\?\]/.test(text) && /\[(Gre93|1)\]/.test(text)) break
+        if (
+          text.text &&
+          !/\[\?\]/.test(text.text) &&
+          /\[(Gre93|1)\]/.test(text.text)
+        )
+          break
         await new Promise(res => setTimeout(res, 500))
       }
       console.log(
@@ -467,16 +512,20 @@ async function streamingCheck(projectId, csrf, source) {
           .join(' ')}`
       )
       console.log(
-        `    after /aux: citations ${JSON.stringify(text.match(/\[(\?|Gre93|1)\]/g))} (${Math.round(performance.now() - t)} ms)`
+        `    after /aux: citations ${JSON.stringify(text.text.match(/\[(\?|Gre93|1)\]/g))} (${Math.round(performance.now() - t)} ms)`
       )
-      check(
-        !/\[\?\]/.test(text) && /\[(Gre93|1)\]/.test(text),
-        'after /aux the citation renders resolved (no [?])'
+      textCheck(
+        !/\[\?\]/.test(text.text) && /\[(Gre93|1)\]/.test(text.text),
+        'after /aux the citation renders resolved (no [?])',
+        text,
+        await pageOfLine(citeLine)
       )
       // the unsaved streaming edit (never saved to the project) must still be in the restarted document
-      check(
-        text.includes(marker),
-        `unsaved streaming edit survived the aux restart (marker ${marker} found in page text)`
+      textCheck(
+        text.text.includes(marker),
+        `unsaved streaming edit survived the aux restart (marker ${marker} found in page text)`,
+        text,
+        await pageOfLine(markerLine + 1)
       )
       r = await api('POST', '/aux', lastCompile)
       const again = await r.json().catch(() => ({}))
@@ -484,10 +533,82 @@ async function streamingCheck(projectId, csrf, source) {
         r.ok && again.restarted === false,
         `unchanged aux -> no restart (${JSON.stringify(again)})`
       )
+      // every text check was skipped (PNG pages): verify the marker is typeset through /forward instead
+      if (!textChecks) {
+        r = await api('POST', '/forward', {
+          file: 'main.tex',
+          line: markerLine + 1,
+          column: 0,
+        })
+        const mfwd = await r.json().catch(() => ({}))
+        check(
+          r.ok && mfwd.rects?.length > 0,
+          `marker line typeset: POST /forward -> page ${mfwd.page} rects ${mfwd.rects?.length} (no text layer to read)`
+        )
+      }
     }
     console.log(
       `    latencies: page0 ${page0Ms} ms, edit->state ${editToState} ms, edit->page ${editToPage} ms`
     )
+    // TeX error: break the \documentclass line, expect state.stopped + texError, then restore it
+    const classLine = lines.findIndex(l => l.startsWith('\\documentclass'))
+    const classText = lines[classLine]
+    const latestSeq = () =>
+      Math.max(
+        ed.sequence,
+        ...events
+          .filter(e => e.event === 'state')
+          .map(e => e.data.sequence ?? 0)
+      )
+    const replaceClassLine = async text => {
+      const res = await api('POST', '/edits', {
+        doc: 'main.tex',
+        baseSeq: latestSeq(),
+        edits: [
+          {
+            from: [classLine, 0],
+            to: [classLine, classText.length],
+            text,
+          },
+        ],
+      })
+      if (!res.ok) fail(`POST /edits (documentclass) -> HTTP ${res.status}`)
+      return res.ok
+    }
+    const markBreak = events.length
+    if (await replaceClassLine('\\documentclass{nonexistent-e2e-class}')) {
+      const stopped = await waitFor(
+        e =>
+          events.indexOf(e) >= markBreak &&
+          e.event === 'state' &&
+          e.data.stopped === true,
+        'state.stopped after TeX error',
+        20000
+      )
+      const texError = String(stopped?.data.texError ?? '')
+      check(
+        Boolean(stopped) &&
+          texError.includes('nonexistent-e2e-class') &&
+          texError.includes('not found'),
+        'TeX error reaches the client as state.stopped with the log excerpt'
+      )
+      const markFix = events.length
+      if (await replaceClassLine(classText)) {
+        const fixed = await waitFor(
+          e =>
+            events.indexOf(e) >= markFix &&
+            e.event === 'state' &&
+            !e.data.stopped &&
+            e.data.pageCount > 0,
+          'state without stopped and pages after the fix',
+          20000
+        )
+        check(
+          Boolean(fixed),
+          'fixing the error clears stopped and pages return'
+        )
+      }
+    }
   } finally {
     r = await api('POST', '/close', {})
     check(r.status === 204, `close streaming session (HTTP ${r.status})`)
@@ -558,6 +679,7 @@ try {
   check(Boolean(source), 'read main.tex from project')
   const previewSession = crypto.randomUUID()
   let lastSession = previewSession
+  let previewOk = false
   try {
     r = await request(
       `/project/${projectId}/live-preview`,
@@ -565,23 +687,34 @@ try {
       csrf
     )
     const prev = await r.json().catch(() => ({}))
-    const ok = r.ok && Boolean(prev?.png)
+    previewOk = r.ok && Boolean(prev?.png)
     console.log(
-      `live-preview: HTTP ${r.status} hasPng ${Boolean(prev?.png)}${ok ? '' : ' body=' + JSON.stringify(prev).slice(0, 300)}`
+      `live-preview: HTTP ${r.status} hasPng ${Boolean(prev?.png)}${previewOk ? '' : ' body=' + JSON.stringify(prev).slice(0, 300)}`
     )
-    if (ok) pass('live preview of example main.tex')
+    if (previewOk) pass('live preview of example main.tex')
     else if (requirePreview) fail('live preview of example main.tex')
     else
       warn(
         'live preview of example main.tex failed (set OVERLEAF_E2E_REQUIRE_PREVIEW=1 to fail)'
       )
-
+  } catch (e) {
+    if (requirePreview) fail(`live preview threw ${e.message}`)
+    else warn(`live preview threw ${e.message}`)
+  }
+  try {
+    if (requirePreview || process.env.OVERLEAF_E2E_STREAMING === '1')
+      await streamingCheck(projectId, csrf, source)
+  } catch (e) {
+    fail(`streaming preview threw ${e.stack || e}`)
+  }
+  try {
     // Simulate 10 page reloads: each uses a NEW sessionId (the old session is never closed).
     // Without per-project session replacement this exhausts the session cap.
     // The server limits engine starts per user (OVERLEAF_TEXPRESSO_STARTS_PER_MINUTE, default 6),
     // and earlier checks already started sessions, so each attempt must either start or be refused
     // with 429 start-rate-limited (+ Retry-After). Anything else fails.
-    if (ok) {
+    // Runs after the streaming check so these starts cannot rate-limit it.
+    if (previewOk) {
       const expectUnlimited =
         process.env.OVERLEAF_E2E_EXPECT_UNLIMITED_STARTS === '1'
       const statuses = []
@@ -624,14 +757,8 @@ try {
         )
     }
   } catch (e) {
-    if (requirePreview) fail(`live preview threw ${e.message}`)
-    else warn(`live preview threw ${e.message}`)
-  }
-  try {
-    if (requirePreview || process.env.OVERLEAF_E2E_STREAMING === '1')
-      await streamingCheck(projectId, csrf, source)
-  } catch (e) {
-    fail(`streaming preview threw ${e.stack || e}`)
+    if (requirePreview) fail(`rapid starts threw ${e.message}`)
+    else warn(`rapid starts threw ${e.message}`)
   }
   // Close the preview session(s) so no engine container is leaked.
   for (const id of new Set([previewSession, lastSession])) {

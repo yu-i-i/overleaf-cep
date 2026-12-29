@@ -12,6 +12,7 @@ import crypto from 'node:crypto'
 import { PassThrough } from 'node:stream'
 import { trace as traceTo, traceEnabled } from './LivePreviewTrace.mjs'
 import { PreviewProtocolReader, fnv1a32 } from './LivePreviewProtocol.mjs'
+import { TexLog, extractTexError } from './LivePreviewTexLog.mjs'
 
 export const MOUNT = '/proj'
 export const LIMITS = {
@@ -657,6 +658,7 @@ export class LivePreviewSession extends EventEmitter {
     this.seq = 0 // engine barrier counter
     this.clientSeq = 0 // last sequence handed to the client by files/edits
     this.state = null
+    this.texLog = new TexLog() // engine "log" stream of the current run (bounded)
     this.dark = false
     this.requests = new Map()
     this.slot = null
@@ -734,12 +736,15 @@ export class LivePreviewSession extends EventEmitter {
   }
 
   publicState() {
-    const { revision, sequence, pageCount, complete } = this.state
+    const { revision, sequence, pageCount, complete, stopped, texError } =
+      this.state
     return {
       revision,
       sequence,
       pageCount,
       complete,
+      // only while the engine is stopped on a TeX error; absent otherwise
+      ...(stopped ? { stopped: true, texError: texError ?? '' } : {}),
       generation: this.engineGeneration,
       incarnation: this.incarnation,
     }
@@ -1297,7 +1302,31 @@ export class LivePreviewSession extends EventEmitter {
           typeof state.complete !== 'boolean'
         )
           return this._engineDied(new Error('Invalid texpresso preview state'))
+        // a state after a stop starts a new run (this state has no `stopped`); a new revision restarts the log
+        if (this.state && this.state.revision !== state.revision)
+          this.texLog.reset()
         this._setState(state)
+        break
+      }
+      case 'append':
+        if (message[1] === 'log') this.texLog.append(message[2], message[3])
+        break
+      case 'preview-stopped': {
+        const [revision, sequence, pageCount] = message.slice(1)
+        if (
+          ![revision, sequence, pageCount].every(
+            n => Number.isSafeInteger(n) && n >= 0
+          )
+        )
+          break
+        this._setState({
+          revision,
+          sequence,
+          pageCount: Math.min(pageCount, LIMITS.maxPage + 1),
+          complete: false,
+          stopped: true,
+          texError: extractTexError(this.texLog.text),
+        })
         break
       }
       case 'preview-invalidated':
@@ -1371,7 +1400,9 @@ export class LivePreviewSession extends EventEmitter {
       previous.revision !== state.revision ||
       previous.sequence !== state.sequence ||
       previous.pageCount !== state.pageCount ||
-      previous.complete !== state.complete
+      previous.complete !== state.complete ||
+      previous.stopped !== state.stopped ||
+      previous.texError !== state.texError
     ) {
       if (this.started) this.announce('state', this.publicState())
     }
@@ -1521,6 +1552,7 @@ export class LivePreviewSession extends EventEmitter {
 
   _beginGeneration() {
     this.engineGeneration += 1
+    this.texLog.reset()
     this.rendered.clear()
     this.prepared.clear()
   }
@@ -1554,7 +1586,7 @@ export class LivePreviewSession extends EventEmitter {
       // final render.
       if (!this._auxEntries(files, root).length) this._send('rerun', true)
       await this._waitState(
-        s => s.sequence >= this.seq,
+        s => s.sequence >= this.seq || s.stopped === true,
         'the first compiler state'
       )
       this.started = true

@@ -164,6 +164,8 @@ function mockDocker({
             revision++
             known = 0
             if (client.strictSynctex) client.typeset = new Set()
+            // an engine that stops on a TeX error never reaches the barrier
+            if (client.stopOnBarrier) return
             emit(['preview-state', revision, cmd[1], 0, false, 0])
           } else if (/^preview-(auto|render|svg)$/.test(cmd[0])) {
             const [, id, page, , rev, seq] = cmd
@@ -3150,6 +3152,56 @@ test("an old engine's buffered output, delivered after its replacement, is ignor
   assert.deepEqual(lastState(events), state)
   assert.equal(events.length, count)
   assert.ok(!events.some(e => e.event === 'closed' || e.event === 'error'))
+  await manager.close()
+})
+
+// ------------------------------------------------------ engine stopped on a TeX error
+
+const emitEngine = (docker, ...messages) => {
+  for (const m of messages)
+    docker.engineStream.emit('data', Buffer.from(`${JSON.stringify(m)}\n`))
+}
+
+test('an engine that stops on a TeX error before any page still starts and reports the error', async () => {
+  const docker = mockDocker()
+  docker.stopOnBarrier = true
+  const manager = make(docker, { timeoutMs: 2000 })
+  const events = []
+  await manager.subscribe(ids, e => events.push(e))
+  const putPromise = manager.putFiles(ids, { root: 'main.tex', files: files() })
+  await settle(20)
+  emitEngine(
+    docker,
+    ['append', 'out', 0, '(main.tex'],
+    ['append', 'log', 0, '**\n(main.tex'],
+    [
+      'append',
+      'log',
+      12,
+      "\n\n! LaTeX Error: File `revtex9-9.cls' not found.\n\nEnter file name: ",
+    ],
+    ['preview-stopped', 99, 0, 0]
+  )
+  await putPromise
+  const state = lastState(events)
+  assert.equal(state.stopped, true)
+  assert.equal(state.pageCount, 0)
+  assert.match(
+    state.texError,
+    /^! LaTeX Error: File `revtex9-9\.cls' not found/
+  )
+  assert.ok(events.some(e => e.event === 'ready'))
+  // a late subscriber gets the error from the replay
+  const late = []
+  await manager.subscribe(ids, e => late.push(e))
+  assert.equal(lastState(late).stopped, true)
+  // the next state is a new run: the notice is gone
+  emitEngine(docker, ['preview-state', 100, 1, 2, true, 0])
+  await settle(20)
+  const next = lastState(events)
+  assert.equal(next.stopped, undefined)
+  assert.equal(next.texError, undefined)
+  assert.equal(next.pageCount, 2)
   await manager.close()
 })
 

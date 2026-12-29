@@ -50,11 +50,16 @@ already holds `OVERLEAF_TEXPRESSO_MAX_SESSIONS_PER_USER` sessions and none of th
 | Event | Data |
 | --- | --- |
 | `ready` | `{svg, dark, synctex, links, limits:{files, totalBytes, fileBytes, requestBytes}}` |
-| `state` | `{revision, sequence, pageCount, complete}`. `complete:true` means `pageCount` is exact. |
+| `state` | `{revision, sequence, pageCount, complete}`. `complete:true` means `pageCount` is exact. When the engine stops on a TeX error (`preview-stopped`) the state also has `stopped:true` and `texError`, the last `! ...` line of the engine log with a few following lines (text, at most 2 KiB). Both are absent from the next state, which starts a new run. Older clients ignore them. |
 | `invalidated` | `{revision}` after an accepted edit, file or theme change. Clients keep old images, do not hit-test, and expect a `state` soon. `-1` announces an engine restart. |
 | `error` | `{code, message}`, for example `engine-exited`. |
 | `closed` | `{reason}` ends the stream: `limit` (the session was refused, see `GET /events`; the body also has `code`, `retryAfter`, `message`), `closed`, `idle`, `replaced`, `evicted`, `superseded`, `shutdown`, `engine-exited`, or `clsi-lost` (sent by web when its connection to clsi, which owns the engines, broke). |
 
+- **TeX errors.** The engine's `log` stream (`append` messages, which carry an offset, so later text can overwrite
+  earlier text) is kept per run, at most the last 64 KiB, and reset on a new revision or generation. A stopped
+  engine counts as started: `ready` and `state {stopped:true}` are sent instead of waiting for a first page. The
+  viewer shows the error text with a hint to use Recompile, above existing pages if there are any. Without a page
+  or an error after 60 s it shows a message instead of "Starting".
 - `limits.requestBytes` (added to `ready` and any event with `limits`) is the largest JSON body that
   `PUT /files` and `POST /edits` accept: 90 % of `Settings.max_json_request_size` (12 MiB, so 11324620). A
   declared `Content-Length` above it, or a body above the parser limit, is 413 `{code, message, limit}`:

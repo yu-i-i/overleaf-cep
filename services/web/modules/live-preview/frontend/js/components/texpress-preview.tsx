@@ -31,6 +31,8 @@ import {
 } from '@/features/pdf-preview/components/synctex-toasts'
 import { isStaleError } from './texpresso-viewer/types'
 
+/** Without a page or an error this long after start, say so instead of showing "Starting" forever. */
+const START_TIMEOUT_MS = 60_000
 const HIGHLIGHT_MS = 5000
 const FOLLOW_DEBOUNCE_MS = 150
 const FOLLOW_SUSPEND_MS = 1500
@@ -122,6 +124,24 @@ export default function TeXpressoPreview({
         : state.errorCode === 'start-rate-limited'
           ? t('texpresso_starting_too_fast')
           : state.error
+
+  // No page and no error yet: after a while say so instead of spinning forever.
+  const texError = state.texStopped === true && state.status !== 'error'
+  const waiting =
+    state.status !== 'error' &&
+    state.status !== 'replaced' &&
+    state.status !== 'suspended' &&
+    state.pageCount === 0
+  const [startTimedOut, setStartTimedOut] = useState(false)
+  const timerActive = waiting && !texError && !hidden
+  useEffect(() => {
+    if (!timerActive) {
+      setStartTimedOut(false)
+      return
+    }
+    const timer = setTimeout(() => setStartTimedOut(true), START_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [timerActive, generation])
 
   // Pass 2 of the bibliography: give the .bbl/.aux of the latest successful compile to the live session.
   const auxBuildId = findAuxBuild(pdfFile, fileList)
@@ -523,14 +543,37 @@ export default function TeXpressoPreview({
           }
         />
       )}
-      {state.status !== 'error' &&
-        state.status !== 'replaced' &&
-        state.status !== 'suspended' &&
-        state.pageCount === 0 && (
-          <span className="texpress-preview-status">
-            {t('texpresso_starting_preview')}
-          </span>
-        )}
+      {texError && (
+        <Notification
+          type="error"
+          className="texpress-preview-tex-error"
+          content={
+            <>
+              <p>{t('texpresso_tex_error_title')}</p>
+              {state.texError && (
+                <pre
+                  className="texpress-preview-tex-error-text"
+                  data-testid="texpress-tex-error"
+                >
+                  {state.texError}
+                </pre>
+              )}
+              <p>{t('texpresso_tex_error_hint')}</p>
+            </>
+          }
+        />
+      )}
+      {waiting && !texError && startTimedOut && (
+        <Notification
+          type="warning"
+          content={<p>{t('texpresso_start_timeout')}</p>}
+        />
+      )}
+      {waiting && !texError && !startTimedOut && (
+        <span className="texpress-preview-status">
+          {t('texpresso_starting_preview')}
+        </span>
+      )}
       {state.pageCount > 0 && (
         <div className="texpress-preview-pages">
           <TexpressoPageList

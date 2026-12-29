@@ -16,6 +16,19 @@
   }
 }
 
+.texpress-preview-tex-error {
+  flex: none;
+}
+
+.texpress-preview-tex-error-text {
+  max-height: 12em;
+  margin: var(--spacing-02) 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-01);
+}
+
 .texpress-preview-pages {
   flex: 1;
   min-height: 0;

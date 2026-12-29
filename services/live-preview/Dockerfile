@@ -63,13 +63,17 @@ RUN d="$(kpsewhich -var-value TEXMFDIST)" && test -d "$d" && printf '%s\n' '<?xm
 # after the fontconfig conf above and as the runtime uid.
 RUN install -d -o 10001 -g 10001 /opt/texpresso-cache /tmp/warm
 USER 10001:10001
+# Ready when the engine reports its first page. The first run can take several
+# minutes on a full TeX Live because fontconfig indexes the TeX Live fonts.
 RUN printf '\\documentclass{article}\n\\begin{document}\nwarm\n\\end{document}\n' > /tmp/warm/main.tex && \
     export HOME=/tmp XDG_CACHE_HOME=/opt/texpresso-cache && \
     mkfifo /tmp/warm/in && \
     ( texpresso -headless -json -stream -texlive /tmp/warm/main.tex </tmp/warm/in >/tmp/warm/out 2>/tmp/warm/err & echo $! > /tmp/warm/pid ) && \
     exec 3>/tmp/warm/in && echo '["resume"]' >&3 && \
-    for i in $(seq 1 240); do grep -q '"preview-state".*true' /tmp/warm/out 2>/dev/null && break; sleep 1; done && \
+    for i in $(seq 1 1800); do grep -Eq '"preview-state",[0-9]+,[0-9]+,[1-9]' /tmp/warm/out 2>/dev/null && break; sleep 1; done && \
+    ready=0; grep -Eq '"preview-state",[0-9]+,[0-9]+,[1-9]' /tmp/warm/out 2>/dev/null && ready=1; \
     kill "$(cat /tmp/warm/pid)" 2>/dev/null; exec 3>&-; sleep 1; \
+    [ "$ready" = 1 ] || { echo "TeXpresso preview never became ready; tail of /tmp/warm/err:" >&2; tail -n 50 /tmp/warm/err >&2; exit 1; }; \
     ls /opt/texpresso-cache/texpresso/format/*.fmt /opt/texpresso-cache/texpresso/format/*.deps \
        /opt/texpresso-cache/fontconfig/*.cache-9 && rm -rf /tmp/warm && \
     chmod -R a+rX,a-w /opt/texpresso-cache
