@@ -14,6 +14,7 @@ import { useEditorManagerContext } from '@/features/ide-react/context/editor-man
 import { useEditorOpenDocContext } from '@/features/ide-react/context/editor-open-doc-context'
 import useEventListener from '@/shared/hooks/use-event-listener'
 import { CursorPosition } from '@/features/ide-react/types/cursor-position'
+import { getViewerNavigation } from '../util/viewer-navigation'
 import { isValidTeXFile } from '@/main/is-valid-tex-file'
 import { PdfScrollPosition } from '@/shared/hooks/use-pdf-scroll-position'
 import {
@@ -150,6 +151,13 @@ export default function useSynctex(): {
   }, [cursorPosition])
 
   const syncToPdf = useCallback(() => {
+    // a mounted viewer replacement may have claimed navigation
+    const claimed = getViewerNavigation()
+    if (claimed) {
+      claimed.syncToPdf()
+      return true
+    }
+
     const file = getCurrentFilePath()
     if (!file) {
       showSynctexNoFileToast()

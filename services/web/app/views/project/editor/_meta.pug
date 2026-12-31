@@ -47,6 +47,11 @@ meta(name="ol-isSaas" data-type="boolean" content=isSaas)
 meta(name="ol-shouldLoadHotjar" data-type="boolean" content=shouldLoadHotjar)
 meta(name='ol-customerIoEnabled' data-type="boolean" content=customerIoEnabled)
 meta(name='ol-compileSettings' data-type="json" content=compileSettings)
+each value, key in (editorMeta || {})
+	if typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string'
+		meta(name='ol-' + key data-type=typeof value content=value)
+	else
+		meta(name='ol-' + key data-type='json' content=value)
 if (standardPlanPricing)
 	meta(
 		name='ol-recommendedCurrency'

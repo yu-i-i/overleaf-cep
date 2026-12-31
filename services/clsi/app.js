@@ -21,6 +21,8 @@ import os from 'node:os'
 import ConversionController from './app/js/ConversionController.js'
 import FileUploadMiddleware from './app/js/FileUploadMiddleware.js'
 import { handleValidationError } from '@overleaf/validation-tools'
+import LivePreviewRouter from './app/js/live-preview/LivePreviewRouter.mjs'
+import * as LivePreviewService from './app/js/live-preview/LivePreviewService.mjs'
 logger.initialize('clsi')
 logger.logger.serializers.clsiRequest = LoggerSerializers.clsiRequest
 
@@ -134,6 +136,9 @@ app.post(
   FileUploadMiddleware.multerMiddleware,
   ConversionController.convertPDFToJPEG
 )
+
+// TeXpresso live preview engines (enabled by OVERLEAF_TEXPRESSO_IMAGE)
+app.use('/live-preview', LivePreviewRouter())
 
 if (process.env.NODE_ENV === 'development' && global.__coverage__) {
   app.get('/coverage', (req, res) => {
@@ -310,6 +315,8 @@ if (import.meta.main) {
       logger.error({ err: error }, 'uncaughtException')
     )
   }
+
+  LivePreviewService.init()
 
   app.listen(port, host, error => {
     if (error) {

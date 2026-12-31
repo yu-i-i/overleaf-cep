@@ -1,0 +1,86 @@
+.texpress-preview {
+  position: absolute;
+  // .pdf-viewer is already offset below the PDF top bar
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  background: var(--bg-secondary-themed);
+  color: var(--content-primary-themed);
+  font-size: var(--font-size-02);
+
+  .notification {
+    margin: var(--spacing-04);
+    align-self: stretch;
+  }
+}
+
+.texpress-preview-tex-error {
+  flex: none;
+}
+
+.texpress-preview-tex-error-text {
+  max-height: 12em;
+  margin: var(--spacing-02) 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-01);
+}
+
+.texpress-preview-pages {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.texpress-preview-status {
+  margin: auto;
+  color: var(--content-secondary-themed);
+}
+
+// Mirrors the page controls of the PDF viewer toolbar
+.texpress-preview-controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-04);
+  width: 100%;
+  padding: var(--spacing-02) var(--spacing-04);
+  background: var(--editor-toolbar-bg);
+  border-top: 1px solid var(--border-primary-themed);
+  color: var(--toolbar-btn-color);
+}
+
+// Shown over the regular PDF viewer when the live preview failed
+.live-preview-failed {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+
+  .notification {
+    margin: var(--spacing-04);
+  }
+}
+
+// Toolbar switch: a plain toolbar icon button; the bolt is tinted green while
+// the live preview is on.
+.btn.pdf-toolbar-btn.live-preview-toggle {
+  &[aria-pressed='true']:not(:disabled) {
+    color: var(--content-positive-themed);
+
+    &:hover,
+    &:focus,
+    &:active {
+      color: var(--content-positive-themed);
+    }
+  }
+
+  &:disabled {
+    color: var(--content-disabled-themed);
+  }
+}

@@ -12,6 +12,7 @@ import { useFeatureFlag } from '@/shared/context/split-test-context'
 import OLSpinner from '@/shared/components/ol/ol-spinner'
 import { sendMB } from '@/infrastructure/event-tracking'
 import { useCommandProvider } from '@/features/ide-react/hooks/use-command-provider'
+import { useViewerNavigation } from '../util/viewer-navigation'
 
 const GoToCodeButton = memo(function GoToCodeButton({
   syncToCode,
@@ -178,9 +179,30 @@ function PdfSynctexControls() {
     canSyncToPdf,
   } = useSynctex()
   const visualPreviewEnabled = useFeatureFlag('visual-preview')
+  const claimedNavigation = useViewerNavigation()
 
   if (visualPreviewEnabled) {
     return null
+  }
+
+  if (claimedNavigation) {
+    // a viewer replacement handles forward search itself
+    return (
+      <>
+        <GoToPdfButton
+          syncToPdf={syncToPdf}
+          syncToPdfInFlight={false}
+          canSyncToPdf
+          isDetachLayout={detachRole === 'detacher'}
+        />
+        {claimedNavigation.supportsSyncToCode && (
+          <GoToCodeButton
+            syncToCode={syncToCode}
+            syncToCodeInFlight={syncToCodeInFlight}
+          />
+        )}
+      </>
+    )
   }
 
   if (!position) {

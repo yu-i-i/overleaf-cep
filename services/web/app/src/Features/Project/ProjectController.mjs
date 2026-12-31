@@ -1089,6 +1089,12 @@ const _ProjectController = {
         await Modules.promises.hooks.fire('assignLabsSplitTests', req, res)
       }
 
+      // Modules can contribute extra `ol-*` meta tags to the editor page
+      const editorMeta = Object.assign(
+        {},
+        ...((await Modules.promises.hooks.fire('editorMeta', req, res)) ?? [])
+      )
+
       // "Request edit access" is gated on the project owner's
       // `sharing-updates` bucket so a viewer outside the experiment can
       // still ask whenever the owner can act on it inside the new
@@ -1197,6 +1203,7 @@ const _ProjectController = {
         compileSettings: {
           compileTimeout: ownerFeatures?.compileTimeout,
         },
+        editorMeta,
         standardPlanPricing,
         recommendedCurrency,
         ownerHasSharingUpdates,

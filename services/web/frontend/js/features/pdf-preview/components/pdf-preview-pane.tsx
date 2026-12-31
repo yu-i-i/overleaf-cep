@@ -1,4 +1,4 @@
-import { ElementType, memo, Suspense } from 'react'
+import { ElementType, memo, ReactNode, Suspense } from 'react'
 import classNames from 'classnames'
 import PdfViewer from './pdf-viewer'
 import { FullSizeLoadingSpinner } from '../../../shared/components/loading-spinner'
@@ -28,6 +28,12 @@ function PdfPreviewPane() {
     'pdf-dark-mode': darkModePdf,
   })
 
+  const pdfViewers = importOverleafModules('pdfPreviewViewers') as {
+    import: { default: ElementType<{ fallback: ReactNode }> }
+    path: string
+  }[]
+  const Viewer = pdfViewers[0]?.import.default
+
   const pdfPromotions = importOverleafModules('pdfPreviewPromotions') as {
     import: { default: ElementType }
     path: string
@@ -43,7 +49,7 @@ function PdfPreviewPane() {
         </PdfPreviewMessages>
         <Suspense fallback={<FullSizeLoadingSpinner delay={500} />}>
           <div className="pdf-viewer" data-testid="pdf-viewer">
-            <PdfViewer />
+            {Viewer ? <Viewer fallback={<PdfViewer />} /> : <PdfViewer />}
           </div>
         </Suspense>
         <PdfLogsViewer />
