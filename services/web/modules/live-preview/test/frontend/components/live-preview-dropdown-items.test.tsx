@@ -47,52 +47,36 @@ describe('<LivePreviewDropdownItems/>', function () {
     window.localStorage.clear()
   })
 
-  it('toggles and persists the setting for XeLaTeX projects', function () {
-    setup('xelatex')
-    const item = screen.getByRole('menuitem', {
-      name: 'Live preview (TeXpresso)',
-    })
-    expect(item.getAttribute('aria-disabled')).to.not.equal('true')
-    fireEvent.click(item)
-    expect(window.localStorage.getItem(switchKey)).to.equal('true')
-    fireEvent.click(
-      screen.getByRole('menuitem', { name: 'Live preview (TeXpresso)' })
-    )
-    expect(window.localStorage.getItem(switchKey)).to.equal(null)
-  })
-
-  it('is disabled with an explanation for other compilers', function () {
-    setup('pdflatex')
-    const item = screen.getByRole('menuitem', {
-      name: /Live preview \(TeXpresso\)/,
-    })
-    expect(item.getAttribute('aria-disabled')).to.equal('true')
-    screen.getByText('Requires XeLaTeX')
-  })
-
   it('renders nothing when the feature is disabled', function () {
     setup('xelatex', false)
-    expect(screen.queryByText('Live preview (TeXpresso)')).to.equal(null)
+    expect(screen.queryByText('Live preview')).to.equal(null)
   })
 
   it('renders nothing when the feature flag is missing', function () {
     setup('xelatex', null)
-    expect(screen.queryByText('Live preview (TeXpresso)')).to.equal(null)
+    expect(screen.queryByText('Live preview')).to.equal(null)
   })
 
   it('renders nothing in the detached PDF window', function () {
     setup('xelatex', true, true, 'detached')
-    expect(screen.queryByText('Live preview (TeXpresso)')).to.equal(null)
+    expect(screen.queryByText('Live preview')).to.equal(null)
   })
 
   it('offers "Follow cursor" and "Restart preview" only while the preview is on', function () {
     setup('xelatex')
+    expect(screen.queryByText('Live preview')).to.equal(null)
     expect(screen.queryByRole('menuitem', { name: 'Follow cursor' })).to.equal(
       null
     )
     expect(
       screen.queryByRole('menuitem', { name: 'Restart preview' })
     ).to.equal(null)
+  })
+
+  it('has no switch item, the switch is in the toolbar', function () {
+    setup('xelatex', true, true)
+    screen.getByText('Live preview')
+    expect(screen.queryByText(/TeXpresso/)).to.equal(null)
   })
 
   it('toggles "Follow cursor" (default on)', function () {

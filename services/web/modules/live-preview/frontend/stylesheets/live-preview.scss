@@ -66,3 +66,21 @@
     margin: var(--spacing-04);
   }
 }
+
+// Toolbar switch: a plain toolbar icon button; the bolt is tinted green while
+// the live preview is on.
+.btn.pdf-toolbar-btn.live-preview-toggle {
+  &[aria-pressed='true']:not(:disabled) {
+    color: var(--content-positive-themed);
+
+    &:hover,
+    &:focus,
+    &:active {
+      color: var(--content-positive-themed);
+    }
+  }
+
+  &:disabled {
+    color: var(--content-disabled-themed);
+  }
+}

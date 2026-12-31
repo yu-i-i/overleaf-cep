@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next'
-import * as eventTracking from '@/infrastructure/event-tracking'
 import {
   OLDropdownDivider,
   OLDropdownHeader,
@@ -14,8 +13,8 @@ import {
 } from '../hooks/use-live-preview-switch'
 
 /**
- * `pdfCompileButtonDropdownItems` slot: the live preview switch and the
- * restart item, inside the stock Recompile dropdown.
+ * `pdfCompileButtonDropdownItems` slot: the follow cursor and restart items,
+ * inside the stock Recompile dropdown. The switch itself is in the toolbar.
  */
 export default function LivePreviewDropdownItems() {
   if (!isLivePreviewEnabled()) return null
@@ -30,8 +29,10 @@ function LivePreviewDropdownItemsLayout() {
 
 function Items() {
   const { t } = useTranslation()
-  const { enabled, setEnabled, available } = useLivePreviewSwitch()
+  const { enabled } = useLivePreviewSwitch()
   const { follow, setFollow } = useLivePreviewFollowCursor()
+
+  if (!enabled) return null
 
   return (
     <>
@@ -40,41 +41,17 @@ function Items() {
       <li role="none">
         <OLDropdownItem
           as="button"
-          onClick={() => {
-            eventTracking.sendMB('recompile-setting-changed', {
-              setting: 'texpresso-live-preview',
-              settingVal: !enabled,
-            })
-            setEnabled(!enabled)
-          }}
-          disabled={!available}
-          aria-disabled={!available}
-          description={
-            available ? undefined : t('live_preview_requires_xelatex')
-          }
-          trailingIcon={enabled ? 'check' : null}
+          onClick={() => setFollow(!follow)}
+          trailingIcon={follow ? 'check' : null}
         >
-          {t('live_preview_texpresso')}
+          {t('live_preview_follow_cursor')}
         </OLDropdownItem>
       </li>
-      {enabled && (
-        <>
-          <li role="none">
-            <OLDropdownItem
-              as="button"
-              onClick={() => setFollow(!follow)}
-              trailingIcon={follow ? 'check' : null}
-            >
-              {t('live_preview_follow_cursor')}
-            </OLDropdownItem>
-          </li>
-          <li role="none">
-            <OLDropdownItem as="button" onClick={restartLivePreview}>
-              {t('live_preview_restart')}
-            </OLDropdownItem>
-          </li>
-        </>
-      )}
+      <li role="none">
+        <OLDropdownItem as="button" onClick={restartLivePreview}>
+          {t('live_preview_restart')}
+        </OLDropdownItem>
+      </li>
     </>
   )
 }

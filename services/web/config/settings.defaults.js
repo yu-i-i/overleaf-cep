@@ -1082,6 +1082,12 @@ module.exports = {
         '../modules/live-preview/frontend/js/components/live-preview-dropdown-items.tsx'
       ),
     ],
+    pdfPreviewToolbarItems: [
+      Path.resolve(
+        __dirname,
+        '../modules/live-preview/frontend/js/components/live-preview-toolbar-toggle.tsx'
+      ),
+    ],
     diagnosticActions: [],
     sourceEditorCompletionSources: [],
     sourceEditorSymbolPalette: [

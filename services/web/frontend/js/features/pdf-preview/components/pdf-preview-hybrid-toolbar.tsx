@@ -1,5 +1,5 @@
 import { useLayoutContext } from '@/shared/context/layout-context'
-import { memo } from 'react'
+import { ElementType, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import OLButtonToolbar from '@/shared/components/ol/ol-button-toolbar'
 import PdfCompileButton from '@/features/pdf-preview/components/pdf-compile-button'
@@ -12,6 +12,12 @@ import PdfPreviewHybridToolbarOrphanRefreshInner from './pdf-preview-hybrid-tool
 import PdfPreviewHybridToolbarConnectingInner from './pdf-preview-hybrid-toolbar-connecting-inner'
 import useDetachedOrphanDetection from '../hooks/use-detached-orphan-detection'
 import { useFeatureFlag } from '@/shared/context/split-test-context'
+import importOverleafModules from '../../../../macros/import-overleaf-module.macro'
+
+const toolbarItems = importOverleafModules('pdfPreviewToolbarItems') as {
+  import: { default: ElementType }
+  path: string
+}[]
 
 function PdfPreviewHybridToolbar() {
   const { t } = useTranslation()
@@ -46,6 +52,9 @@ function PdfPreviewHybridToolbarInner() {
     <>
       <div className="toolbar-pdf-left">
         <PdfCompileButton />
+        {toolbarItems.map(({ import: { default: Item }, path }) => (
+          <Item key={path} />
+        ))}
         <PdfHybridLogsButton />
         <PdfHybridDownloadButton />
         {showCompileTimer && <PdfCompileTime />}

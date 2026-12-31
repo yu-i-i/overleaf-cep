@@ -153,14 +153,14 @@ def run(user, console_errors, failed_reqs, api_log):
         page.wait_for_selector("text=Recompile", timeout=30000)
 
         toggle = page.get_by_label("Toggle compile options menu")
-        item = lambda: page.locator(".dropdown-menu .dropdown-item", has_text="Live preview (TeXpresso)")
+        live_btn = page.get_by_role("button", name="Live preview", exact=True)
+        # Recompile dropdown: only the Follow cursor / Restart preview items are used from it (they exist while preview is on)
         def open_menu():
-            toggle.click(); item().wait_for(timeout=5000)
+            toggle.click(); page.locator(".dropdown-menu .dropdown-item", has_text="Restart preview").wait_for(timeout=5000)
         def switch_state():
-            open_menu(); on = "check" in item().inner_text(); page.keyboard.press("Escape"); return on
+            return live_btn.get_attribute("aria-pressed") == "true"
         def click_switch():
-            open_menu(); item().click()
-            page.keyboard.press("Escape")
+            live_btn.click()
         imgs = page.locator("[data-testid=texpress-preview] [data-testid^=texpresso-page-] img")
 
         # pane geometry helper: where content starts relative to the PDF top bar
@@ -222,13 +222,13 @@ def run(user, console_errors, failed_reqs, api_log):
         page.wait_for_function("document.querySelectorAll('[data-testid=texpress-preview] [data-testid^=texpresso-page-] img').length>=2", timeout=int(15000*TS))
         check("2c primary button is the stock 'Recompile' while live preview is on (no 'Refresh preview')",
               recompile_btn.count() == 1 and page.get_by_role("button", name="Refresh preview").count() == 0)
+        sw_on = switch_state()
         open_menu()
-        menu_items = page.locator(".dropdown-menu .dropdown-item").all_inner_texts()
-        sw_on = "check" in item().inner_text()
+        menu_text = page.locator(".dropdown-menu").filter(has_text="Restart preview").first.inner_text()
         page.keyboard.press("Escape")
-        has = lambda label: any(label in x for x in menu_items)
-        check("2c2 Recompile dropdown has live preview switch (on), Follow cursor and Restart preview",
-              has("Live preview (TeXpresso)") and sw_on and has("Follow cursor") and has("Restart preview"), f"items={[x.strip()[:30] for x in menu_items]}")
+        check("2c2 live preview toolbar button pressed (on); Recompile dropdown has 'Live preview' header, Follow cursor and Restart preview",
+              sw_on and "Live preview" in menu_text and "Follow cursor" in menu_text and "Restart preview" in menu_text,
+              f"aria-pressed on={sw_on} menu={[x.strip()[:30] for x in menu_text.splitlines() if x.strip()]}")
         g = geom("[data-testid=texpresso-page-list]")
         check("2d page list starts directly under the top bar (no extra band)",
               abs(g["scrollTop"] - g["barBottom"]) <= 2 and abs(g["pdfViewerTop"] - g["barBottom"]) <= 2 and g["hitInside"], str(g))
